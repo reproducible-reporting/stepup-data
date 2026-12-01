@@ -36,8 +36,8 @@ so storing one fixed mode makes the ZIP file independent of the platform.
 """
 
 
-def main(argv: Sequence[str] | None = None):
-    """Command-line entry point for the `sd-zip-inventory` console script."""
+def main(argv: Sequence[str] | None = None) -> None:
+    """Run the `sd-zip-inventory` console script."""
     args = parse_args(argv)
     zip_inventory(args.inventory, args.path_zip)
 

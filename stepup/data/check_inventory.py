@@ -14,8 +14,8 @@ from .inventory import check_record, compute_record, open_inventory
 __all__ = ("main",)
 
 
-def main(argv: Sequence[str] | None = None):
-    """Command-line entry point for the `sd-check-inventory` console script."""
+def main(argv: Sequence[str] | None = None) -> None:
+    """Run the `sd-check-inventory` console script."""
     args = parse_args(argv)
     check_inventory(args.inventory)
 

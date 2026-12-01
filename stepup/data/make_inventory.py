@@ -30,14 +30,13 @@ __all__ = ("main", "write_inventory")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Command-line entry point for the `sd-make-inventory` console script.
+    """Run the `sd-make-inventory` console script.
 
     Returns
     -------
     returncode
         Zero when the inventory was written,
         one when the files cannot be selected or when one of them cannot be listed.
-        The console script wrapper turns this into the exit status of the process.
     """
     args = parse_args(argv)
     hash_algo = None if args.hash_algo == "none" else args.hash_algo

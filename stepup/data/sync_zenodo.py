@@ -1345,14 +1345,13 @@ so a token of the other instance looks like a token without the right scopes.
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Main program.
+    """Run the `sd-sync-zenodo` console script.
 
     Returns
     -------
     returncode
         Zero when the synchronization succeeded,
         one when the user has to correct something or when Zenodo refused a request.
-        The console script wrapper turns this into the exit status of the process.
     """
     args = parse_args(argv)
     try:
