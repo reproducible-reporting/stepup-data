@@ -48,10 +48,18 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
 - The default hash algorithm is now defined once,
   as `DEFAULT_HASH_ALGO` in `stepup.data.inventory`.
   It is still `md5`.
-- `make_inventory()` raises a `ValueError` for an unknown `hash_algo`,
+- `make_inventory()` raises a `StepUpError` for an unknown `hash_algo`,
   instead of defining a step that fails.
+- `make_inventory()` and `zip_inventory()` raise a `PathError`
+  for an inventory without the suffix `.jsonl`,
+  and `make_inventory()` raises a `StepUpError` for its other invalid arguments,
+  instead of a `ValueError`.
+  Both are subclasses of `ValueError`.
+  `write_inventory()` in `stepup.data.make_inventory`
+  and `zip_inventory()` in `stepup.data.zip_inventory`
+  also raise a `PathError` for a wrong suffix.
 - The function `check_inventory()` in `stepup.data.check_inventory`
-  raises a `ValueError` when the inventory does not have the suffix `.jsonl`.
+  raises a `PathError` when the inventory does not have the suffix `.jsonl`.
   Before, only the command `sd-check-inventory` checked this.
 - The optional second argument of `sd-zip-inventory` is now called `DEST`
   and may also be a directory with a trailing slash,

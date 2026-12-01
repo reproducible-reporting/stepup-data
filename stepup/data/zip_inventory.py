@@ -14,7 +14,13 @@ from stepup.core.api import amend
 from stepup.core.exceptions import PathError
 from stepup.core.path import Path, StrPath, make_path_out
 
-from .inventory import LinkRecord, check_record, compute_record, open_inventory
+from .inventory import (
+    LinkRecord,
+    check_inventory_suffix,
+    check_record,
+    compute_record,
+    open_inventory,
+)
 
 __all__ = ("main", "zip_inventory")
 
@@ -77,15 +83,14 @@ def _resolve_dest(path_inventory: str, dest: str | None) -> Path:
 
     Raises
     ------
-    ValueError
-        When the inventory does not have the suffix `.jsonl`,
-        when `dest` is an existing directory without a trailing slash,
-        or when the directory of the ZIP file does not exist.
     PathError
-        When `dest` is a file without the suffix `.zip`.
+        When the inventory does not have the suffix `.jsonl`,
+        or when `dest` is a file without the suffix `.zip`.
+    ValueError
+        When `dest` is an existing directory without a trailing slash,
+        or when the directory of the ZIP file does not exist.
     """
-    if not path_inventory.endswith(".jsonl"):
-        raise ValueError(f"The inventory file must have a `.jsonl` extension. Got {path_inventory}")
+    check_inventory_suffix(path_inventory)
     # The trailing slash is required, as in the API,
     # so that the meaning of `dest` does not depend on what exists on disk.
     if dest is not None and not dest.endswith("/") and Path(dest).is_dir():
@@ -121,16 +126,18 @@ def zip_inventory(path_inventory: StrPath, path_zip: StrPath):
 
     Raises
     ------
+    PathError
+        When `path_inventory` does not have the suffix `.jsonl`,
+        or when `path_zip` does not have the suffix `.zip`.
     ValueError
         When a file differs from its record,
         or when a record has a path outside the directory of the inventory.
     """
     path_inventory = Path(path_inventory)
-    if not path_inventory.endswith(".jsonl"):
-        raise ValueError(f"The inventory file must have a `.jsonl` extension. Got {path_inventory}")
+    check_inventory_suffix(path_inventory)
     path_zip = Path(path_zip)
     if not path_zip.endswith(".zip"):
-        raise ValueError(f"Destination must have a `.zip` extension. Got {path_zip}")
+        raise PathError(f"Destination must have a `.zip` extension. Got {path_zip}")
 
     root = path_inventory.parent
     with open_inventory(path_inventory) as reader:

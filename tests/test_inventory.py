@@ -11,6 +11,7 @@ import zipfile
 
 import pytest
 
+from stepup.core.exceptions import PathError
 from stepup.core.path import Path
 from stepup.core.platform.oscompat import file_modes_available
 from stepup.data.check_inventory import check_inventory
@@ -141,7 +142,7 @@ def test_basic(path_tmp):
 def test_output_suffix(path_tmp, capsys):
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
-        with pytest.raises(ValueError, match=r"\.jsonl"):
+        with pytest.raises(PathError, match=r"\.jsonl"):
             make_main(["inventory.txt", "--paths", "a.txt"])
         with pytest.raises(SystemExit):
             make_main(["--paths", "a.txt"])
@@ -151,9 +152,9 @@ def test_output_suffix(path_tmp, capsys):
 def test_check_suffix(path_tmp):
     path = path_tmp / "inventory.json"
     write_text(path, MD5_HEADER)
-    with pytest.raises(ValueError, match=r"must have a `\.jsonl` extension"):
+    with pytest.raises(PathError, match=r"must have a `\.jsonl` extension"):
         check_inventory(path)
-    with pytest.raises(ValueError, match=r"must have a `\.jsonl` extension"):
+    with pytest.raises(PathError, match=r"must have a `\.jsonl` extension"):
         check_main([path])
 
 

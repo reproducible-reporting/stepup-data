@@ -5,11 +5,12 @@
 from collections.abc import Collection
 
 from stepup.core.api import run, shq
+from stepup.core.exceptions import StepUpError
 from stepup.core.nglob import has_any_wildcards
-from stepup.core.path import StrPath, coerce_paths, coerce_str, make_path_out
+from stepup.core.path import StrPath, coerce_paths, make_path_out
 from stepup.core.stepinfo import StepInfo
 
-from .inventory import DEFAULT_HASH_ALGO, HASH_ALGOS
+from .inventory import DEFAULT_HASH_ALGO, HASH_ALGOS, check_inventory_suffix
 from .make_inventory import NO_HASH
 
 __all__ = ("make_inventory", "sync_zenodo", "zip_inventory")
@@ -82,16 +83,16 @@ def make_inventory(
 
     Raises
     ------
-    ValueError
-        When `dest` does not have the suffix `.jsonl`,
-        when `hash_algo` is neither `None` nor the name of a supported hash algorithm,
+    PathError
+        When `dest` does not have the suffix `.jsonl`.
+    StepUpError
+        When `hash_algo` is neither `None` nor the name of a supported hash algorithm,
         when a pattern has no wildcards,
         or when `paths`, `patterns`, `path_info_inp` and `path_info_out` are all empty.
     """
-    if not coerce_str(dest).endswith(".jsonl"):
-        raise ValueError(f"The inventory file must have a `.jsonl` extension. Got {dest}")
+    check_inventory_suffix(dest)
     if not (hash_algo is None or hash_algo in HASH_ALGOS):
-        raise ValueError(
+        raise StepUpError(
             f"Unknown hash algorithm {hash_algo!r}. Use None or one of: {', '.join(HASH_ALGOS)}."
         )
     paths_inp = coerce_paths(paths)
@@ -100,10 +101,10 @@ def make_inventory(
     path_info_out = coerce_paths(path_info_out)
     exclude = [exclude] if isinstance(exclude, str) else list(exclude)
     if not (paths_inp or patterns or path_info_inp or path_info_out):
-        raise ValueError("At least one path, pattern or step info file must be given.")
+        raise StepUpError("At least one path, pattern or step info file must be given.")
     for pattern in patterns:
         if not has_any_wildcards(pattern):
-            raise ValueError(
+            raise StepUpError(
                 f"The pattern {pattern} has no wildcards. List a literal path in `paths`."
             )
     parts = ["sd-make-inventory", shq(dest)]
@@ -173,9 +174,14 @@ def zip_inventory(
     -------
     step_info
         Holds relevant information of the step, useful for defining follow-up steps.
+
+    Raises
+    ------
+    PathError
+        When `path_inventory` does not have the suffix `.jsonl`,
+        or when `dest` is a file without the suffix `.zip`.
     """
-    if not coerce_str(path_inventory).endswith(".jsonl"):
-        raise ValueError(f"The inventory file must have a `.jsonl` extension. Got {path_inventory}")
+    check_inventory_suffix(path_inventory)
     path_zip = make_path_out(path_inventory, dest, ".zip")
     return run(
         f"sd-zip-inventory {shq(path_inventory)} {shq(path_zip)}",

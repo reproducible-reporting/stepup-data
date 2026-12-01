@@ -7,6 +7,7 @@ import zipfile
 
 import pytest
 
+from stepup.core.exceptions import PathError
 from stepup.data.make_inventory import write_inventory
 from stepup.data.zip_inventory import main, zip_inventory
 
@@ -99,3 +100,15 @@ def test_main_inventory_suffix(path_tmp, capsys):
     with contextlib.chdir(path_tmp), pytest.raises(SystemExit):
         main(["inventory.json"])
     assert "must have a `.jsonl` extension" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("path_inventory", "path_zip", "message"),
+    [
+        ("inventory.json", "inventory.zip", "`.jsonl` extension"),
+        ("inventory.jsonl", "inventory.tar", "`.zip` extension"),
+    ],
+)
+def test_zip_inventory_suffix(path_tmp, path_inventory: str, path_zip: str, message: str):
+    with pytest.raises(PathError, match=message):
+        zip_inventory(path_tmp / path_inventory, path_tmp / path_zip)

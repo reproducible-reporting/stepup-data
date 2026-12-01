@@ -8,7 +8,7 @@ from collections.abc import Sequence
 
 from stepup.core.path import Path, StrPath
 
-from .inventory import check_record, compute_record, open_inventory
+from .inventory import check_inventory_suffix, check_record, compute_record, open_inventory
 
 __all__ = ("check_inventory", "main")
 
@@ -36,13 +36,13 @@ def check_inventory(path_inventory: StrPath):
 
     Raises
     ------
+    PathError
+        When `path_inventory` does not have the suffix `.jsonl`.
     ValueError
-        When `path_inventory` does not have the suffix `.jsonl`,
-        when the inventory cannot be read or when a file differs from its record.
+        When the inventory cannot be read or when a file differs from its record.
     """
     path_inventory = Path(path_inventory)
-    if not path_inventory.endswith(".jsonl"):
-        raise ValueError(f"The inventory file must have a `.jsonl` extension. Got {path_inventory}")
+    check_inventory_suffix(path_inventory)
     root = path_inventory.parent
     with open_inventory(path_inventory) as reader:
         header = reader.header

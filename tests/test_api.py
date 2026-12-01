@@ -4,7 +4,7 @@
 
 import pytest
 
-from stepup.core.path import PathError
+from stepup.core.exceptions import PathError, StepUpError
 from stepup.core.pytest import RunCall, record_run
 from stepup.data.api import make_inventory, sync_zenodo, zip_inventory
 
@@ -112,7 +112,7 @@ def test_make_inventory_no_hash(run_calls: list[RunCall]):
 
 @pytest.mark.parametrize("hash_algo", ["MD5", "shake_128", "none"])
 def test_make_inventory_unknown_hash(run_calls: list[RunCall], hash_algo: str):
-    with pytest.raises(ValueError, match=r"Unknown hash algorithm.*None or one of: .*md5.*sha256"):
+    with pytest.raises(StepUpError, match=r"Unknown hash algorithm.*None or one of: .*md5.*sha256"):
         make_inventory("inventory.jsonl", paths="a.txt", hash_algo=hash_algo)
     assert run_calls == []
 
@@ -120,19 +120,19 @@ def test_make_inventory_unknown_hash(run_calls: list[RunCall], hash_algo: str):
 def test_make_inventory_no_paths(run_calls: list[RunCall]):
     with pytest.raises(TypeError):
         make_inventory()
-    with pytest.raises(ValueError, match="At least one path, pattern or step info file"):
+    with pytest.raises(StepUpError, match="At least one path, pattern or step info file"):
         make_inventory("inventory.jsonl", exclude="*.txt")
     assert run_calls == []
 
 
 def test_make_inventory_literal_pattern(run_calls: list[RunCall]):
-    with pytest.raises(ValueError, match=r"data/a\.txt has no wildcards.*`paths`"):
+    with pytest.raises(StepUpError, match=r"data/a\.txt has no wildcards.*`paths`"):
         make_inventory("inventory.jsonl", patterns=["data/*.csv", "data/a.txt"])
     assert run_calls == []
 
 
 def test_make_inventory_suffix(run_calls: list[RunCall]):
-    with pytest.raises(ValueError, match=r"\.jsonl"):
+    with pytest.raises(PathError, match=r"\.jsonl"):
         make_inventory("inventory.json", paths="a.txt")
     assert run_calls == []
 
@@ -141,7 +141,7 @@ def test_make_inventory_reprep_calls(run_calls: list[RunCall]):
     """Calls written for StepUp RepRep 4.2 fail instead of being misread."""
     with pytest.raises(TypeError):
         make_inventory("a.txt", "inventory.jsonl")
-    with pytest.raises(ValueError, match=r"\.jsonl"):
+    with pytest.raises(PathError, match=r"\.jsonl"):
         make_inventory("a.txt")
     assert run_calls == []
 
@@ -167,7 +167,7 @@ def test_zip_inventory_dest(run_calls: list[RunCall], dest: str | None, path_zip
 
 
 def test_zip_inventory_suffix(run_calls: list[RunCall]):
-    with pytest.raises(ValueError, match=r"\.jsonl"):
+    with pytest.raises(PathError, match=r"\.jsonl"):
         zip_inventory("inventory.json")
     with pytest.raises(PathError):
         zip_inventory("inventory.jsonl", "upload.tar")

@@ -20,6 +20,7 @@ from .inventory import (
     DEFAULT_HASH_ALGO,
     HASH_ALGOS,
     InventoryHeader,
+    check_inventory_suffix,
     compute_record,
     format_header,
     format_record,
@@ -253,10 +254,16 @@ def write_inventory(
         so that the inventory is rebuilt when they change.
         Set this to False when the step already declares these files itself,
         because the extra amendment may then introduce a cyclic dependency.
+
+    Raises
+    ------
+    PathError
+        When `path_out` does not have the suffix `.jsonl`.
+    ValueError
+        When `do_amend` is `True` and one of `paths` is a directory.
     """
     path_out = Path(path_out)
-    if not path_out.endswith(".jsonl"):
-        raise ValueError(f"The inventory file must have a `.jsonl` extension. Got {path_out}")
+    check_inventory_suffix(path_out)
     header = InventoryHeader(hash_algo, mode)
     if mode and not file_modes_available():
         print(

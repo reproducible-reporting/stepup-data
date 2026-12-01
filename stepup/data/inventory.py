@@ -18,7 +18,8 @@ from typing import Any, BinaryIO
 
 import attrs
 
-from stepup.core.path import Path, StrPath
+from stepup.core.exceptions import PathError
+from stepup.core.path import Path, StrPath, coerce_str
 from stepup.core.platform.oscompat import file_modes_available
 from stepup.core.utils import open_regular_file
 
@@ -29,6 +30,7 @@ __all__ = (
     "InventoryHeader",
     "InventoryReader",
     "LinkRecord",
+    "check_inventory_suffix",
     "check_record",
     "compute_record",
     "format_header",
@@ -132,6 +134,18 @@ class LinkRecord:
 
 
 Record = FileRecord | LinkRecord
+
+
+def check_inventory_suffix(path_inventory: StrPath):
+    """Check that the path of an inventory has the suffix `.jsonl`.
+
+    Raises
+    ------
+    PathError
+        When `path_inventory` does not have the suffix `.jsonl`.
+    """
+    if not coerce_str(path_inventory).endswith(".jsonl"):
+        raise PathError(f"The inventory file must have a `.jsonl` extension. Got {path_inventory}")
 
 
 def compute_record(
