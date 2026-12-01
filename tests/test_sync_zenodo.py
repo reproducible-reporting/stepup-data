@@ -2776,5 +2776,5 @@ def test_sequence_inventory_missing(monkeypatch, capsys):
     with pytest.raises(SystemExit, match=r"^1$"):
         main([*SYNC_ARGS, "--dry-run"])
     err = capsys.readouterr().err
-    assert "The inventory zenodo_inventory.jsonl does not exist" in err
-    assert "`sd-make-inventory`" in err
+    expected = "`inventory` must be an existing file, got zenodo_inventory.jsonl."
+    assert err == f"sd-sync-zenodo: error: {expected}\n"

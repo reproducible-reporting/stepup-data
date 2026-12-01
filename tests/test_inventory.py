@@ -396,6 +396,21 @@ def test_paths_missing(path_tmp, capsys):
         assert not Path("inventory.jsonl").exists()
 
 
+@pytest.mark.parametrize("main", [check_main, zip_main])
+@pytest.mark.parametrize(
+    ("inventory", "message"),
+    [
+        ("missing.jsonl", "`inventory` must be an existing file, got missing.jsonl."),
+        ("sub.jsonl", "`inventory` must be a file, got the directory sub.jsonl."),
+    ],
+)
+def test_inventory_missing(path_tmp, capsys, main, inventory: str, message: str):
+    """A missing inventory is reported with the name of its argument."""
+    with contextlib.chdir(path_tmp):
+        Path("sub.jsonl").mkdir()
+        assert_reported(capsys, main, [inventory], message)
+
+
 @pytest.mark.requires_symlinks
 def test_paths_dangling_link(path_tmp, capsys):
     """A dangling symbolic link in --paths is reported as a missing file."""

@@ -1351,6 +1351,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     args = parse_args(argv)
     check_input_file(args.config, "config")
     check_input_file(args.description, "description")
+    check_input_file(args.inventory, "inventory")
     _run(args)
 
 

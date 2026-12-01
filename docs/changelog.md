@@ -108,11 +108,12 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
   in the API and "`inventory` must have ..." in a command.
   This applies to inventories, ZIP files,
   and the configuration and description files of the Zenodo synchronization.
-- `sd-sync-zenodo` reports a missing configuration or description file,
+- `sd-sync-zenodo` reports a missing configuration, description or inventory file,
+  `sd-check-inventory` and `sd-zip-inventory` a missing inventory,
   and `sd-make-inventory` a missing step info file,
   with `check_input_file()` of StepUp Core, in a message that names the argument,
   e.g. "`--info-inp` must be an existing file, got info.json."
-  A missing inventory is still reported with a hint to write it with `sd-make-inventory`.
+  An inventory that is a directory is reported as such, no longer as a missing file.
 - Other error messages of `make_inventory()` and `sd-make-inventory`
   follow the same style, with names of arguments and options in backticks and quoted values,
   e.g. "The pattern 'a.txt' has no wildcards. List a literal path with `--paths`."

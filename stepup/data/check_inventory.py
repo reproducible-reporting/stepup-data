@@ -8,7 +8,7 @@ from collections.abc import Sequence
 
 from stepup.core.api import amend
 from stepup.core.exceptions import PathError
-from stepup.core.extapi import console_script
+from stepup.core.extapi import check_input_file, console_script
 from stepup.core.path import Path, StrPath, check_extension
 
 from .inventory import check_record, compute_record, open_inventory
@@ -20,6 +20,7 @@ __all__ = ("main",)
 def main(argv: Sequence[str] | None = None) -> None:
     """Run the `sd-check-inventory` console script."""
     args = parse_args(argv)
+    check_input_file(args.inventory, "inventory")
     check_inventory(args.inventory)
 
 

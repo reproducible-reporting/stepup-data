@@ -12,7 +12,7 @@ from collections.abc import Sequence
 
 from stepup.core.api import amend
 from stepup.core.exceptions import PathError
-from stepup.core.extapi import console_script
+from stepup.core.extapi import check_input_file, console_script
 from stepup.core.path import Path, StrPath, check_extension, make_path_out, to_slash
 
 from .inventory import (
@@ -42,6 +42,7 @@ so storing one fixed mode makes the ZIP file independent of the platform.
 def main(argv: Sequence[str] | None = None) -> None:
     """Run the `sd-zip-inventory` console script."""
     args = parse_args(argv)
+    check_input_file(args.inventory, "inventory")
     zip_inventory(args.inventory, args.path_out)
 
 
