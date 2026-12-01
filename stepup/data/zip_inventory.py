@@ -68,8 +68,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         nargs="?",
         type=to_slash,
         help="Output destination: omitted, a directory with a trailing slash, or a file. "
-        "When omitted, the ZIP file is written next to the inventory, with the extension .zip. "
-        "In a directory, the ZIP file has the name of the inventory, with the extension .zip. "
+        "When omitted, the output is written next to the inventory, with the extension .zip. "
+        "When it is a directory, the output has the name of the inventory, "
+        "with the extension .zip. "
         "A file must have the extension .zip.",
     )
     args = parser.parse_args(argv)

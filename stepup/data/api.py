@@ -171,8 +171,9 @@ def zip_inventory(
         to check the unpacked files with `check_inventory()` or `sd-check-inventory`.
     dest
         Output destination: `None`, a directory with a trailing slash, or a file.
-        When `None`, the ZIP file is written next to the inventory, with the extension `.zip`.
-        In a directory, the ZIP file has the name of the inventory, with the extension `.zip`.
+        When `None`, the output is written next to `path_inventory`, with the extension `.zip`.
+        When `dest` is a directory, the output has the name of `path_inventory`,
+        with the extension `.zip`.
         A file must have the extension `.zip`.
     optional
         When `True`, the step is only executed when needed by other steps.
@@ -331,7 +332,6 @@ def sync_zenodo(
         When `path_config` is named `.zenodo.json` or has an unsupported extension,
         when `path_description` has an extension other than `.md` or `.html`,
         or when `path_inventory` does not have the extension `.jsonl`.
-        The extensions of `path_config` and `path_description` are not case-sensitive.
 
     Notes
     -----
