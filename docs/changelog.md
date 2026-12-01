@@ -26,6 +26,7 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
   The listed files are inputs of the step,
   so it runs again when one of them changes, even when the inventory does not.
   `sd-check-inventory` amends the listed files as inputs as well when it runs in a step.
+- `sd-sync-zenodo --check-md5`, the counterpart of `--no-check-md5`, which is the default.
 
 ### Changed
 

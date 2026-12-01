@@ -1385,7 +1385,7 @@ def _run(args: argparse.Namespace):
         CONSOLE.print(EMPTY_TOKEN_WARNING)
         return
 
-    if not args.no_check_md5:
+    if args.check_md5:
         _check_local_md5(files, args.inventory)
     zenodo = ZenodoWrapper(token, config.endpoint, verbose=args.verbose)
     try:
@@ -1557,10 +1557,12 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "The first file is shown in the preview on Zenodo.",
     )
     parser.add_argument(
-        "--no-check-md5",
-        default=False,
-        action="store_true",
-        help="Trust the MD5 checksums in the inventory without computing them again. "
+        "--check-md5",
+        default=True,
+        action=argparse.BooleanOptionalAction,
+        help="Compute the MD5 checksums of the files again "
+        "and compare them to those in the inventory before anything is uploaded. "
+        "With --no-check-md5, the checksums in the inventory are trusted. "
         "Use this when the inventory is known to be up to date, "
         "e.g. when StepUp builds it.",
     )

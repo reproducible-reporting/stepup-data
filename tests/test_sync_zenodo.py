@@ -572,7 +572,7 @@ def test_parse_args_minimal():
     assert args.inventory == "zenodo_inventory.jsonl"
     assert args.verbose is False
     assert args.dry_run is False
-    assert args.no_check_md5 is False
+    assert args.check_md5 is True
 
 
 def test_parse_args_all():
@@ -591,7 +591,20 @@ def test_parse_args_all():
     assert args.inventory == "zenodo_inventory.jsonl"
     assert args.verbose is True
     assert args.dry_run is True
-    assert args.no_check_md5 is True
+    assert args.check_md5 is False
+
+
+def test_parse_args_check_md5():
+    args = parse_args(
+        [
+            "sync_zenodo.yaml",
+            "zenodo_description.md",
+            "zenodo_inventory.jsonl",
+            "--no-check-md5",
+            "--check-md5",
+        ]
+    )
+    assert args.check_md5 is True
 
 
 @pytest.mark.parametrize(
