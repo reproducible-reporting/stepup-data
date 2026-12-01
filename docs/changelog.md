@@ -31,7 +31,7 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
   The options `--pattern` and `--exclude` take one value each,
   and can be repeated if needed.
 - The arguments `include`, `include_info_inp` and `include_info_out` of `make_inventory()`
-  are now `patterns`, `path_info_inp` and `path_info_out`.
+  are now `patterns`, `paths_info_inp` and `paths_info_out`.
   The options `--include`, `--include-info-inp` and `--include-info-out` of `sd-make-inventory`
   are now `--pattern`, `--info-inp` and `--info-out`.
 - `patterns` and `--pattern` only accept patterns with wildcards.

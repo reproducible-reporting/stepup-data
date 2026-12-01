@@ -22,8 +22,8 @@ def make_inventory(
     *,
     paths: StrPath | Collection[StrPath] = (),
     patterns: str | Collection[str] = (),
-    path_info_inp: StrPath | Collection[StrPath] = (),
-    path_info_out: StrPath | Collection[StrPath] = (),
+    paths_info_inp: StrPath | Collection[StrPath] = (),
+    paths_info_out: StrPath | Collection[StrPath] = (),
     exclude: str | Collection[str] = (),
     hash_algo: str | None = DEFAULT_HASH_ALGO,
     mode: bool = False,
@@ -48,7 +48,7 @@ def make_inventory(
         Patterns of files to include, which must contain wildcards and match static files.
         The matches come after `paths`, sorted.
         A pattern that matches no files is an error.
-    path_info_inp, path_info_out
+    paths_info_inp, paths_info_out
         Step info files, whose `inp` or `out` paths, respectively, are included,
         e.g. written by `dump_step_info()` in StepUp Core.
         The step info files are inputs of the step, and may be built by other steps.
@@ -89,7 +89,7 @@ def make_inventory(
     StepUpError
         When `hash_algo` is neither `None` nor the name of a supported hash algorithm,
         when a pattern has no wildcards,
-        or when `paths`, `patterns`, `path_info_inp` and `path_info_out` are all empty.
+        or when `paths`, `patterns`, `paths_info_inp` and `paths_info_out` are all empty.
 
     Notes
     -----
@@ -104,15 +104,15 @@ def make_inventory(
         dest = subs_env(dest)
         paths_inp = [subs_env(path) for path in coerce_paths(paths)]
         patterns = [subs_env(pattern) for pattern in patterns]
-        path_info_inp = [subs_env(path) for path in coerce_paths(path_info_inp)]
-        path_info_out = [subs_env(path) for path in coerce_paths(path_info_out)]
+        paths_info_inp = [subs_env(path) for path in coerce_paths(paths_info_inp)]
+        paths_info_out = [subs_env(path) for path in coerce_paths(paths_info_out)]
         exclude = [subs_env(entry) for entry in exclude]
     check_inventory_suffix(dest)
     if not (hash_algo is None or hash_algo in HASH_ALGOS):
         raise StepUpError(
             f"Unknown hash algorithm {hash_algo!r}. Use None or one of: {', '.join(HASH_ALGOS)}."
         )
-    if not (paths_inp or patterns or path_info_inp or path_info_out):
+    if not (paths_inp or patterns or paths_info_inp or paths_info_out):
         raise StepUpError("At least one path, pattern or step info file must be given.")
     for pattern in patterns:
         if not has_any_wildcards(pattern):
@@ -123,10 +123,10 @@ def make_inventory(
     if len(paths_inp) > 0:
         parts.append(f"--paths {shq(paths_inp)}")
     parts.extend(f"--pattern {shq(pattern)}" for pattern in patterns)
-    if len(path_info_inp) > 0:
-        parts.append(f"--info-inp {shq(path_info_inp)}")
-    if len(path_info_out) > 0:
-        parts.append(f"--info-out {shq(path_info_out)}")
+    if len(paths_info_inp) > 0:
+        parts.append(f"--info-inp {shq(paths_info_inp)}")
+    if len(paths_info_out) > 0:
+        parts.append(f"--info-out {shq(paths_info_out)}")
     parts.extend(f"--exclude {shq(entry)}" for entry in exclude)
     if hash_algo is None:
         parts.append(f"--hash-algo {NO_HASH}")
@@ -138,7 +138,7 @@ def make_inventory(
         " ".join(parts),
         # The step info files are declared,
         # so that the step waits for them when another step builds them.
-        inp=paths_inp + path_info_inp + path_info_out,
+        inp=paths_inp + paths_info_inp + paths_info_out,
         out=[dest],
         optional=optional,
         resources=resources,

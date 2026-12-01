@@ -228,8 +228,8 @@ static("work/generate.py")
 call("./generate.py", "plan", planning=True, workdir="work/", out="../gen-info.json")
 make_inventory(
     "inventory.jsonl",
-    path_info_inp="gen-info.json",
-    path_info_out="gen-info.json",
+    paths_info_inp="gen-info.json",
+    paths_info_out="gen-info.json",
     exclude="**/*.py",
 )
 ```
@@ -262,8 +262,8 @@ if __name__ == "__main__":
     driver()
 ```
 
-The argument `path_info_inp` adds the `inp` paths of the steps in the step info files,
-and `path_info_out` adds their `out` paths.
+The argument `paths_info_inp` adds the `inp` paths of the steps in the step info files,
+and `paths_info_out` adds their `out` paths.
 On the command line, these are the options `--info-inp` and `--info-out`.
 Pass a file to both arguments to include the inputs as well as the outputs,
 or choose one, depending on the purpose of the inventory:

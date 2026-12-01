@@ -70,7 +70,7 @@ def test_make_inventory_patterns_exclude(run_calls: list[RunCall]):
 def test_make_inventory_strings(run_calls: list[RunCall]):
     """A single string is accepted for all arguments that select files."""
     make_inventory("inventory.jsonl", patterns="data/*.txt", exclude="data/x.txt")
-    make_inventory("inventory.jsonl", path_info_out="info.json")
+    make_inventory("inventory.jsonl", paths_info_out="info.json")
     make_inventory("inventory.jsonl", paths="a.txt")
     assert [call.command for call in run_calls] == [
         "sd-make-inventory inventory.jsonl --pattern 'data/*.txt' --exclude data/x.txt",
@@ -88,8 +88,8 @@ def test_make_inventory_step_info(run_calls: list[RunCall]):
         "inventory.jsonl",
         paths="a.txt",
         patterns="data/*.txt",
-        path_info_inp=["one.json", "two.json"],
-        path_info_out=["three.json", "one.json"],
+        paths_info_inp=["one.json", "two.json"],
+        paths_info_out=["three.json", "one.json"],
         exclude="**/*.py",
     )
     assert run_calls == [
@@ -167,7 +167,7 @@ def test_make_inventory_env_vars(run_calls: list[RunCall], amend_calls, monkeypa
         "${INV}",
         paths="${DIR}/a.txt",
         patterns="${PAT}",
-        path_info_out="${DIR}/info.json",
+        paths_info_out="${DIR}/info.json",
         exclude="${DIR}/b.csv",
     )
     assert run_calls == [
