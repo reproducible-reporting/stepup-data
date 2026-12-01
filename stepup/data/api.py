@@ -55,7 +55,7 @@ def make_inventory(
     Parameters
     ----------
     dest
-        The inventory file to write, with the extension `.jsonl`.
+        Output destination: a file with the extension `.jsonl`.
     paths
         Files to include in the inventory, in the given order.
         They are never interpreted as patterns, and may be outputs of other steps.

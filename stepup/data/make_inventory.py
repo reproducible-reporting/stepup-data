@@ -61,7 +61,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "Quote the patterns, so that the shell does not expand them.",
     )
     parser.add_argument(
-        "dest", type=to_slash, help="The inventory file to write, with the extension .jsonl."
+        "dest", type=to_slash, help="Output destination: a file with the extension .jsonl."
     )
     parser.add_argument(
         "--paths",
