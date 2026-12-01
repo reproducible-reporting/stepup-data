@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 """Application programming interface for StepUp Data."""
 
-from collections.abc import Collection
+from collections.abc import Iterable
 
 from stepup.core.api import run, shq, subs_env_vars
 from stepup.core.exceptions import StepUpError
@@ -19,11 +19,11 @@ __all__ = ("make_inventory", "sync_zenodo", "zip_inventory")
 def make_inventory(
     dest: StrPath,
     *,
-    paths: StrPath | Collection[StrPath] = (),
-    patterns: str | Collection[str] = (),
-    paths_info_inp: StrPath | Collection[StrPath] = (),
-    paths_info_out: StrPath | Collection[StrPath] = (),
-    exclude: str | Collection[str] = (),
+    paths: StrPath | Iterable[StrPath] = (),
+    patterns: str | Iterable[str] = (),
+    paths_info_inp: StrPath | Iterable[StrPath] = (),
+    paths_info_out: StrPath | Iterable[StrPath] = (),
+    exclude: str | Iterable[str] = (),
     hash_algo: str = DEFAULT_HASH_ALGO,
     mode: bool = False,
     optional: bool = False,
