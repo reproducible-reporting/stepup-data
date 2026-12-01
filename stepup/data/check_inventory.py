@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2024 Toon Verstraelen <Toon.Verstraelen@UGent.be>
 # SPDX-License-Identifier: LGPL-3.0-or-later
-"""Checking of inventory files."""
+"""Check that the files listed in an inventory match their records."""
 
 import argparse
 import sys

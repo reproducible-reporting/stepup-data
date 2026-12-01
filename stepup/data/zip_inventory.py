@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2024 Toon Verstraelen <Toon.Verstraelen@UGent.be>
 # SPDX-License-Identifier: LGPL-3.0-or-later
-"""Create ZIP with all files listed in an inventory file."""
+"""Create a reproducible ZIP file with all files listed in an inventory."""
 
 import argparse
 import datetime as dt
@@ -52,7 +52,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     Returns
     -------
     args
-        The arguments, with the ZIP file derived from `dest` in `path_out`.
+        The arguments, with the output file derived from `dest` in `path_out`.
     """
     parser = argparse.ArgumentParser(
         prog="sd-zip-inventory",
@@ -79,7 +79,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     args = parser.parse_args(argv)
     try:
         args.path_out = _resolve_dest(args.inventory, args.dest)
-    except (PathError, ValueError) as exc:
+    except PathError as exc:
         parser.error(str(exc))
     return args
 
@@ -105,16 +105,15 @@ def _resolve_dest(path_inventory: Path, dest: str | None) -> Path:
     PathError
         When the inventory does not have the extension `.jsonl`,
         when `dest` is a file without the extension `.zip`,
-        or when `dest` is an existing directory without a trailing slash.
-    ValueError
-        When the directory of the ZIP file does not exist.
+        when `dest` is an existing directory without a trailing slash,
+        or when the directory of the ZIP file does not exist.
     """
     check_extension(path_inventory, ".jsonl", "inventory")
     path_zip = make_path_out(path_inventory, dest, ".zip", reject_existing_dir=True)
     # Checked before zipping, which may take long, instead of when the ZIP file is moved.
     path_dir = path_zip.parent
     if not (path_dir == "" or path_dir.is_dir()):
-        raise ValueError(f"The directory of the ZIP file does not exist: {path_dir}")
+        raise PathError(f"The directory of the ZIP file does not exist: {path_dir}")
     return path_zip
 
 

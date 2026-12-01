@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2024 Toon Verstraelen <Toon.Verstraelen@UGent.be>
 # SPDX-License-Identifier: LGPL-3.0-or-later
-"""Synchronization of local datasets with drafts on Zenodo.
+"""Synchronize a draft dataset on Zenodo with local files and metadata.
 
 This script synchronizes your local version of a dataset
 with the (draft of) this dataset on Zenodo.

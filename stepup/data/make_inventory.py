@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2024 Toon Verstraelen <Toon.Verstraelen@UGent.be>
 # SPDX-License-Identifier: LGPL-3.0-or-later
-"""Create an inventory file.
+"""Create an inventory file in JSON Lines format.
 
 An inventory describes every individual file, with its size and optionally its digest,
 in the format defined in `stepup.data.inventory`.
