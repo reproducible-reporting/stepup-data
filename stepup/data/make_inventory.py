@@ -117,8 +117,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         choices=[*HASH_ALGOS, "none"],
         default=DEFAULT_HASH_ALGO,
         help="The hash algorithm for the digests of the files. "
-        "With none, no digests are recorded and the contents of the files are not read. "
-        "[default=%(default)s]",
+        "The default is %(default)s. "
+        "With none, no digests are recorded and the contents of the files are not read.",
     )
     parser.add_argument(
         "--mode",
