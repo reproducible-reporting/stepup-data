@@ -12,7 +12,7 @@ from collections.abc import Sequence
 
 from stepup.core.api import amend, glob
 from stepup.core.exceptions import PathError, StepUpError
-from stepup.core.extapi import console_script
+from stepup.core.extapi import check_input_file, console_script
 from stepup.core.nglob import NamedGlob, has_any_wildcards
 from stepup.core.path import Path, StrPath, check_extension, to_slash
 from stepup.core.platform.oscompat import file_modes_available
@@ -34,6 +34,10 @@ __all__ = ("main", "write_inventory")
 def main(argv: Sequence[str] | None = None) -> None:
     """Run the `sd-make-inventory` console script."""
     args = parse_args(argv)
+    for path_info in args.info_inp:
+        check_input_file(path_info, "--info-inp")
+    for path_info in args.info_out:
+        check_input_file(path_info, "--info-out")
     hash_algo = None if args.hash_algo == "none" else args.hash_algo
     paths = select_paths(
         args.paths,

@@ -63,7 +63,7 @@ from rich.json import JSON
 
 from stepup.core.api import amend, is_offline
 from stepup.core.exceptions import PathError, ReportedError
-from stepup.core.extapi import console_script
+from stepup.core.extapi import check_input_file, console_script
 from stepup.core.path import Path, lower_extension
 from stepup.core.utils import open_regular_file
 
@@ -1349,6 +1349,8 @@ so a token of the other instance looks like a token without the right scopes.
 def main(argv: Sequence[str] | None = None) -> None:
     """Run the `sd-sync-zenodo` console script."""
     args = parse_args(argv)
+    check_input_file(args.config, "config")
+    check_input_file(args.description, "description")
     _run(args)
 
 
@@ -1839,11 +1841,9 @@ MIN_DESCRIPTION_LEN = 3
 def _load_description(path: str | Path) -> str:
     """Load the description from a Markdown or HTML file, and return it as HTML.
 
-    The path must pass `check_sync_zenodo_paths()`.
+    The path must pass `check_sync_zenodo_paths()` and `check_input_file()`.
     """
     path = Path(path)
-    if not path.is_file():
-        raise ZenodoError(f"Description file {path} does not exist.")
     with open(path, encoding="utf-8") as fh:
         description = fh.read()
     if lower_extension(path) == ".md":

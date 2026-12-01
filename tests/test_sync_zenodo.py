@@ -1061,22 +1061,24 @@ def test_main_invalid_config(tmp_path, monkeypatch, capsys):
 
 
 @pytest.mark.parametrize(
-    ("description", "expected"),
+    ("config", "description", "expected"),
     [
-        ("missing.md", "Description file missing.md does not exist"),
+        ("missing.yaml", "d.md", "`config` must be an existing file, got missing.yaml."),
+        ("c.yaml", "missing.md", "`description` must be an existing file, got missing.md."),
+        ("c.yaml", "sub.md", "`description` must be a file, got the directory sub.md."),
     ],
 )
-def test_main_user_error(tmp_path, monkeypatch, capsys, description, expected):
+def test_main_user_error(tmp_path, monkeypatch, capsys, config, description, expected):
     """Everything the user can get wrong is reported as a message, not as a traceback."""
     monkeypatch.delenv("STEPUP_DATA_ZENODO_TOKEN", raising=False)
     monkeypatch.chdir(tmp_path)
-    path = tmp_path / "sync_zenodo.yaml"
-    path.write_text(CONFIG_YAML, encoding="utf-8", newline="\n")
+    Path("c.yaml").write_text(CONFIG_YAML, encoding="utf-8")
+    Path("d.md").write_text("A *dataset*.\n", encoding="utf-8")
+    Path("sub.md").mkdir()
     with pytest.raises(SystemExit, match=r"^1$"):
-        main([str(path), description, _write_inventory(tmp_path), "--dry-run"])
+        main([config, description, _write_inventory(tmp_path), "--dry-run"])
     captured = capsys.readouterr()
-    assert expected in captured.err
-    assert "Traceback" not in captured.err
+    assert captured.err == f"sd-sync-zenodo: error: {expected}\n"
 
 
 @pytest.mark.parametrize(("name", "content"), [("d.md", ""), ("d.md", "\n\n"), ("d.html", "x")])

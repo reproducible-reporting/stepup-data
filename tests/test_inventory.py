@@ -370,6 +370,15 @@ def test_step_info_several_files(path_tmp, option: str):
         assert paths == ["a.txt", "b.txt", "c.txt"]
 
 
+@pytest.mark.parametrize("option", ["--info-inp", "--info-out"])
+def test_step_info_missing(path_tmp, capsys, option: str):
+    """A missing step info file is reported with the name of its option."""
+    with contextlib.chdir(path_tmp):
+        argv = ["inventory.jsonl", option, "missing.json"]
+        message = f"`{option}` must be an existing file, got missing.json."
+        assert_reported(capsys, make_main, argv, message)
+
+
 def test_step_info_order_exclude(path_tmp):
     """Paths from step infos are sorted with the matches of patterns, and excludes remove them."""
     with contextlib.chdir(path_tmp):
