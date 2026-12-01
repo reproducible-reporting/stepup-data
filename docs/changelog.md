@@ -27,6 +27,12 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
   so it runs again when one of them changes, even when the inventory does not.
   `sd-check-inventory` amends the listed files as inputs as well when it runs in a step.
 - `sd-sync-zenodo --check-md5`, the counterpart of `--no-check-md5`, which is the default.
+- [`zip_inventory()`][stepup.data.api.zip_inventory],
+  [`check_inventory()`][stepup.data.api.check_inventory]
+  and [`sync_zenodo()`][stepup.data.api.sync_zenodo] have an argument `inp`
+  to declare files listed in the inventory that other steps build,
+  so that the step waits for them instead of starting too early.
+  The commands of existing steps are unchanged.
 
 ### Changed
 

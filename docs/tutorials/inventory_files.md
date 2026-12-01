@@ -390,3 +390,5 @@ so the check runs again whenever one of them changes,
 even when the inventory itself stays the same.
 They may also be outputs of other steps,
 e.g. of a step that unpacks a ZIP file next to its inventory.
+Declare such files with the argument `inp` of `check_inventory()`,
+so that the check waits for them instead of starting too early.

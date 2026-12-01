@@ -252,7 +252,7 @@ def test_zip_inventory_dest(
         RunCall(
             f"sd-zip-inventory sub/inventory.jsonl {path_zip}",
             {
-                "inp": "sub/inventory.jsonl",
+                "inp": ["sub/inventory.jsonl"],
                 "out": path_zip,
                 "optional": False,
                 "resources": None,
@@ -266,6 +266,31 @@ def test_zip_inventory_dest(
     args = parse_command(run_calls[0])
     assert args.inventory == "sub/inventory.jsonl"
     assert args.path_out == path_zip
+
+
+def test_zip_inventory_inp(run_calls: list[RunCall], amend_calls, monkeypatch):
+    """Declared inputs are substituted and appended, but do not appear in the command."""
+    monkeypatch.setenv("DATA", "data")
+    zip_inventory("data/inv.jsonl", inp=["${DATA}/a.txt", "data/b.txt"])
+    assert run_calls == [
+        RunCall(
+            "sd-zip-inventory data/inv.jsonl data/inv.zip",
+            {
+                "inp": ["data/inv.jsonl", "data/a.txt", "data/b.txt"],
+                "out": "data/inv.zip",
+                "optional": False,
+                "resources": None,
+                "duration": None,
+            },
+        ),
+    ]
+    assert amend_calls == [{"env": {"DATA"}}]
+
+
+def test_zip_inventory_dest_in_inp(run_calls: list[RunCall]):
+    with pytest.raises(PathError, match=r"upload\.zip"):
+        zip_inventory("inventory.jsonl", "upload.zip", inp="upload.zip")
+    assert run_calls == []
 
 
 def test_zip_inventory_suffix(run_calls: list[RunCall]):
@@ -303,7 +328,7 @@ def test_zip_inventory_env_vars(
         RunCall(
             f"sd-zip-inventory data/inv.jsonl {path_zip}",
             {
-                "inp": "data/inv.jsonl",
+                "inp": ["data/inv.jsonl"],
                 "out": path_zip,
                 "optional": False,
                 "resources": None,
@@ -324,11 +349,29 @@ def test_check_inventory(run_calls: list[RunCall]):
     assert run_calls == [
         RunCall(
             "sd-check-inventory sub/inventory.jsonl",
-            {"inp": "sub/inventory.jsonl", "resources": {"disk": 1}, "duration": 5.0},
+            {"inp": ["sub/inventory.jsonl"], "resources": {"disk": 1}, "duration": 5.0},
         ),
     ]
     assert result is run_calls[0]
     assert parse_command(run_calls[0]).inventory == "sub/inventory.jsonl"
+
+
+def test_check_inventory_inp(run_calls: list[RunCall], amend_calls, monkeypatch):
+    """Declared inputs are substituted and appended, but do not appear in the command."""
+    monkeypatch.setenv("DATA", "unpacked")
+    check_inventory("unpacked/inv.jsonl", inp="${DATA}/a.txt")
+    assert run_calls == [
+        RunCall(
+            "sd-check-inventory unpacked/inv.jsonl",
+            {
+                "inp": ["unpacked/inv.jsonl", "unpacked/a.txt"],
+                "resources": None,
+                "duration": None,
+            },
+        ),
+    ]
+    assert amend_calls == [{"env": {"DATA"}}]
+    assert parse_command(run_calls[0]).inventory == "unpacked/inv.jsonl"
 
 
 def test_check_inventory_suffix(run_calls: list[RunCall]):
@@ -344,7 +387,7 @@ def test_check_inventory_env_vars(run_calls: list[RunCall], amend_calls, monkeyp
     assert run_calls == [
         RunCall(
             "sd-check-inventory data/inv.jsonl",
-            {"inp": "data/inv.jsonl", "resources": None, "duration": None},
+            {"inp": ["data/inv.jsonl"], "resources": None, "duration": None},
         ),
     ]
     assert amend_calls == [{"env": {"INV"}}]
@@ -393,6 +436,37 @@ def test_sync_zenodo_minimal(run_calls: list[RunCall]):
             },
         ),
     ]
+
+
+def test_sync_zenodo_inp(run_calls: list[RunCall], amend_calls, monkeypatch):
+    """Declared inputs are substituted and appended, but do not appear in the command."""
+    monkeypatch.setenv("DATA", "upload")
+    sync_zenodo(
+        "sync_zenodo.yaml",
+        "zenodo_description.md",
+        "upload/inv.jsonl",
+        inp=["${DATA}/a.txt", "upload/b.txt"],
+    )
+    assert run_calls == [
+        RunCall(
+            "sd-sync-zenodo sync_zenodo.yaml zenodo_description.md upload/inv.jsonl --no-check-md5",
+            {
+                "inp": [
+                    "sync_zenodo.yaml",
+                    "zenodo_description.md",
+                    "upload/inv.jsonl",
+                    "upload/a.txt",
+                    "upload/b.txt",
+                ],
+                "recheck": True,
+                "resources": None,
+                "duration": None,
+            },
+        ),
+    ]
+    assert amend_calls == [{"env": {"DATA"}}]
+    args = parse_command(run_calls[0])
+    assert [args.config, args.description, args.inventory] == run_calls[0].kwargs["inp"][:3]
 
 
 def test_sync_zenodo_check_md5(run_calls: list[RunCall]):

@@ -1,6 +1,15 @@
 # SPDX-FileCopyrightText: 2024 Toon Verstraelen <Toon.Verstraelen@UGent.be>
 # SPDX-License-Identifier: LGPL-3.0-or-later
-"""Application programming interface for StepUp Data."""
+"""Application programming interface for StepUp Data.
+
+## Detected Inputs
+
+The steps of `zip_inventory()`, `check_inventory()` and `sync_zenodo()` read an inventory
+and amend the files listed in it as inputs when they run.
+Declaring such a file with `inp` is optional.
+When another step builds the file, declaring it lets the step wait for that file,
+instead of starting too early and being started again once the file is built.
+"""
 
 from collections.abc import Iterable
 
@@ -163,6 +172,7 @@ def zip_inventory(
     path_inventory: StrPath,
     dest: StrPath | None = None,
     *,
+    inp: StrPath | Iterable[StrPath] = (),
     optional: bool = False,
     resources: dict[str, int] | str | None = None,
     duration: float | None = None,
@@ -187,6 +197,10 @@ def zip_inventory(
         When `dest` is a directory, the output has the name of `path_inventory`,
         with the extension `.zip`.
         A file must have the extension `.zip`.
+    inp
+        Additional inputs of the step, e.g. files in the inventory that other steps build.
+        The files listed in the inventory are detected automatically when the step runs,
+        see [Detected Inputs][stepup.data.api--detected-inputs].
     optional
         When `True`, the step is only executed when needed by other steps.
     resources
@@ -205,7 +219,8 @@ def zip_inventory(
     ------
     PathError
         When `path_inventory` does not have the extension `.jsonl`,
-        or when `dest` is a file without the extension `.zip`.
+        when `dest` is a file without the extension `.zip`,
+        or when the output is one of `inp`.
 
     Notes
     -----
@@ -217,12 +232,14 @@ def zip_inventory(
     with subs_env_vars() as subs_env:
         su_path_inventory = subs_env(path_inventory)
         su_dest = subs_env(dest)
+        su_inp = [subs_env(path) for path in coerce_paths(inp)]
     check_extension(su_path_inventory, ".jsonl", "path_inventory")
     path_out = make_path_out(su_path_inventory, su_dest, ".zip")
+    check_dest_not_input(su_inp, path_out)
     parts = ["sd-zip-inventory", shq(su_path_inventory), shq(path_out)]
     return run(
         " ".join(parts),
-        inp=su_path_inventory,
+        inp=[su_path_inventory, *su_inp],
         out=path_out,
         optional=optional,
         resources=resources,
@@ -233,6 +250,7 @@ def zip_inventory(
 def check_inventory(
     path_inventory: StrPath,
     *,
+    inp: StrPath | Iterable[StrPath] = (),
     resources: dict[str, int] | str | None = None,
     duration: float | None = None,
 ) -> StepInfo:
@@ -251,8 +269,11 @@ def check_inventory(
         The paths of its records are relative to its parent directory.
         The listed files are amended as inputs of the step,
         so the check runs again when one of them changes, even when the inventory does not.
-        They may be outputs of other steps,
-        e.g. of a step that unpacks a ZIP file made by `zip_inventory()`.
+    inp
+        Additional inputs of the step, e.g. files in the inventory that other steps build.
+        A typical example is a step that unpacks a ZIP file made by `zip_inventory()`.
+        The files listed in the inventory are detected automatically when the step runs,
+        see [Detected Inputs][stepup.data.api--detected-inputs].
     resources
         Named resources required to run this step, e.g. `{"gpu": 1}`.
         See `stepup.core.api.step()` for details.
@@ -279,9 +300,15 @@ def check_inventory(
     """
     with subs_env_vars() as subs_env:
         su_path_inventory = subs_env(path_inventory)
+        su_inp = [subs_env(path) for path in coerce_paths(inp)]
     check_extension(su_path_inventory, ".jsonl", "path_inventory")
     parts = ["sd-check-inventory", shq(su_path_inventory)]
-    return run(" ".join(parts), inp=su_path_inventory, resources=resources, duration=duration)
+    return run(
+        " ".join(parts),
+        inp=[su_path_inventory, *su_inp],
+        resources=resources,
+        duration=duration,
+    )
 
 
 def sync_zenodo(
@@ -289,6 +316,7 @@ def sync_zenodo(
     path_description: StrPath,
     path_inventory: StrPath,
     *,
+    inp: StrPath | Iterable[StrPath] = (),
     check_md5: bool = False,
     verbose: bool = False,
     resources: dict[str, int] | str | None = None,
@@ -318,6 +346,10 @@ def sync_zenodo(
         so all files must be regular files with different names.
         At most 100 files can be uploaded to a single record.
         The first file is selected for preview on Zenodo.
+    inp
+        Additional inputs of the step, e.g. files in the inventory that other steps build.
+        The files listed in the inventory are detected automatically when the step runs,
+        see [Detected Inputs][stepup.data.api--detected-inputs].
     check_md5
         When `True`, the MD5 checksums of the local files are computed again
         and compared to those in the inventory before anything is uploaded.
@@ -356,16 +388,17 @@ def sync_zenodo(
         su_path_config = subs_env(path_config)
         su_path_description = subs_env(path_description)
         su_path_inventory = subs_env(path_inventory)
+        su_inp = [subs_env(path) for path in coerce_paths(inp)]
     check_sync_zenodo_paths(su_path_config, su_path_description, su_path_inventory)
-    paths_inp = [su_path_config, su_path_description, su_path_inventory]
-    parts = ["sd-sync-zenodo", shq(paths_inp)]
+    paths_main = [su_path_config, su_path_description, su_path_inventory]
+    parts = ["sd-sync-zenodo", shq(paths_main)]
     if not check_md5:
         parts.append("--no-check-md5")
     if verbose:
         parts.append("--verbose")
     return run(
         " ".join(parts),
-        inp=paths_inp,
+        inp=[*paths_main, *su_inp],
         recheck=True,
         resources=resources,
         duration=duration,
