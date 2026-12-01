@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from stepup.core.api import amend, glob
 from stepup.core.exceptions import PathError, StepUpError
 from stepup.core.nglob import NamedGlob, has_any_wildcards
-from stepup.core.path import Path, StrPath, check_suffix
+from stepup.core.path import Path, StrPath, check_suffix, to_slash
 from stepup.core.platform.oscompat import file_modes_available
 from stepup.core.stepinfo import StepInfo, load_step_info
 
@@ -57,18 +57,21 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    """Parse the command line arguments of the `sd-make-inventory` console script."""
+    """Parse and check the command-line arguments of `sd-make-inventory`."""
     parser = argparse.ArgumentParser(
         prog="sd-make-inventory",
         description="Make an inventory file in JSON Lines format. "
         "All paths and patterns are relative to the current directory. "
         "Quote the patterns, so that the shell does not expand them.",
     )
-    parser.add_argument("dest", help="The inventory file to write, with suffix .jsonl.")
+    parser.add_argument(
+        "dest", type=to_slash, help="The inventory file to write, with suffix .jsonl."
+    )
     parser.add_argument(
         "--paths",
         nargs="+",
         action="extend",
+        type=Path,
         metavar="PATH",
         default=[],
         help="Files to include in the inventory. "
@@ -90,6 +93,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "--info-inp",
         nargs="+",
         action="extend",
+        type=Path,
         default=[],
         metavar="INFO",
         help="Step info files, whose input paths are included. "
@@ -100,6 +104,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "--info-out",
         nargs="+",
         action="extend",
+        type=Path,
         default=[],
         metavar="INFO",
         help="Step info files, whose output paths are included. "
@@ -147,13 +152,13 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def select_paths(
-    paths: Sequence[StrPath],
+    paths: Sequence[Path],
     patterns: Sequence[str],
     exclude: Sequence[str],
     path_out: StrPath,
     *,
-    info_inp: Sequence[StrPath] = (),
-    info_out: Sequence[StrPath] = (),
+    info_inp: Sequence[Path] = (),
+    info_out: Sequence[Path] = (),
 ) -> list[Path]:
     """Select the files of an inventory.
 
@@ -190,14 +195,14 @@ def select_paths(
     StepUpError
         When a pattern matches no files, or when the inventory itself is selected.
     """
-    selected = [Path(path).normpath() for path in paths]
+    selected = [path.normpath() for path in paths]
     included = set()
     for pattern in patterns:
         matches = [path for path in glob(pattern).files() if not path.endswith("/")]
         if len(matches) == 0:
             raise StepUpError(f"The pattern {pattern} matches no files.")
         included.update(path.normpath() for path in matches)
-    paths_info = sorted({Path(path).normpath() for path in [*info_inp, *info_out]})
+    paths_info = sorted({path.normpath() for path in [*info_inp, *info_out]})
     if len(paths_info) > 0:
         amend(inp=paths_info)
     for path_info in info_inp:

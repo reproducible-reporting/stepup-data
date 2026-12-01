@@ -12,7 +12,7 @@ from collections.abc import Sequence
 
 from stepup.core.api import amend
 from stepup.core.exceptions import PathError
-from stepup.core.path import Path, StrPath, check_suffix, make_path_out
+from stepup.core.path import Path, StrPath, check_suffix, make_path_out, to_slash
 
 from .inventory import (
     LinkRecord,
@@ -43,7 +43,7 @@ def main(argv: Sequence[str] | None = None) -> None:
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    """Parse the command line arguments of the `sd-zip-inventory` console script.
+    """Parse and check the command-line arguments of `sd-zip-inventory`.
 
     Returns
     -------
@@ -55,6 +55,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "inventory",
+        type=Path,
         help="The inventory file with all files to be zipped, with suffix .jsonl. "
         "The files will be checked against the inventory before archiving. "
         "The inventory itself is not added to the ZIP file.",
@@ -62,6 +63,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "dest",
         nargs="?",
+        type=to_slash,
         help="Output destination: omitted, a directory (with a trailing slash) or a file. "
         "When omitted, the ZIP file is written next to the inventory, with suffix .zip. "
         "In a directory, the ZIP file has the name of the inventory, with suffix .zip. "
@@ -75,7 +77,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     return args
 
 
-def _resolve_dest(path_inventory: str, dest: str | None) -> Path:
+def _resolve_dest(path_inventory: Path, dest: str | None) -> Path:
     """Derive the ZIP file from the destination given on the command line.
 
     Parameters

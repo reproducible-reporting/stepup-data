@@ -1362,7 +1362,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     except cattrs.BaseValidationError as exc:
         # Report what is wrong with each value instead of the nested exception group,
         # of which most frames sit in the structuring code that cattrs generates.
-        for line in cattrs.transform_error(exc, repr(args.config), _format_error):
+        for line in cattrs.transform_error(exc, repr(str(args.config)), _format_error):
             print(line, file=sys.stderr)
         return 1
     return 0
@@ -1414,7 +1414,7 @@ def _run(args: argparse.Namespace):
         raise ZenodoError(f"{exc}\n{hint}") from exc
 
 
-def _load_files(path_inventory: str) -> list[UploadFile]:
+def _load_files(path_inventory: Path) -> list[UploadFile]:
     """Load the files to upload from the inventory and check that they exist.
 
     The files are amended as inputs of the current step,
@@ -1428,7 +1428,6 @@ def _load_files(path_inventory: str) -> list[UploadFile]:
     InputNotFoundError
         When StepUp has to build a file before it can be uploaded.
     """
-    path_inventory = Path(path_inventory)
     root = path_inventory.parent
     files = []
     try:
@@ -1512,7 +1511,7 @@ def _compute_md5(path: Path) -> str:
         return hashlib.file_digest(fh, "md5").hexdigest()
 
 
-def _check_local_md5(files: Sequence[UploadFile], path_inventory: str):
+def _check_local_md5(files: Sequence[UploadFile], path_inventory: Path):
     """Check that the inventory describes the current contents of the local files.
 
     Raises
@@ -1531,23 +1530,26 @@ def _check_local_md5(files: Sequence[UploadFile], path_inventory: str):
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    """Parse command-line arguments and check the suffixes of the paths."""
+    """Parse and check the command-line arguments of `sd-sync-zenodo`."""
     parser = argparse.ArgumentParser(
         prog="sd-sync-zenodo",
         description="Synchronize a draft dataset on Zenodo with your local files.",
     )
     parser.add_argument(
         "config",
+        type=Path,
         help="Configuration file. "
         f"The format is selected by its suffix: {', '.join(CONFIG_FORMATS)}.",
     )
     parser.add_argument(
         "description",
+        type=Path,
         help="A Markdown (.md) or HTML (.html) file describing the dataset. "
         "Markdown is converted to HTML before it is sent to Zenodo.",
     )
     parser.add_argument(
         "inventory",
+        type=Path,
         help="The inventory with suffix .jsonl, written by sd-make-inventory, "
         "which lists the files to upload to Zenodo, with their MD5 checksums. "
         "The first file is shown in the preview on Zenodo.",
