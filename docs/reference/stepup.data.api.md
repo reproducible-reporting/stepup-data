@@ -1,8 +1,8 @@
 ---
 title: stepup.data.api
 description: >-
-  Reference for the functions you call in plan.py to make inventories of files
-  and to pack them into reproducible ZIP files.
+  Reference for the functions you call in plan.py to make and check inventories of files,
+  to pack them into reproducible ZIP files and to synchronize them with Zenodo.
 ---
 
 <!--
