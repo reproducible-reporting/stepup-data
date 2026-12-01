@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 """Unit tests for stepup.data.api."""
 
+from typing import Any
+
 import pytest
 
 from stepup.core.exceptions import PathError, StepUpError
@@ -12,6 +14,14 @@ from stepup.data.api import make_inventory, sync_zenodo, zip_inventory
 @pytest.fixture
 def run_calls(monkeypatch) -> list[RunCall]:
     return record_run(monkeypatch, "stepup.data.api")
+
+
+@pytest.fixture
+def amend_calls(monkeypatch) -> list[dict[str, Any]]:
+    """Record the calls of `amend()`, through which `subs_env_vars()` declares variables."""
+    calls = []
+    monkeypatch.setattr("stepup.core.api.amend", lambda **kwargs: calls.append(kwargs))
+    return calls
 
 
 def test_make_inventory(run_calls: list[RunCall]):
@@ -146,6 +156,34 @@ def test_make_inventory_reprep_calls(run_calls: list[RunCall]):
     assert run_calls == []
 
 
+def test_make_inventory_env_vars(run_calls: list[RunCall], amend_calls, monkeypatch):
+    """The variables are substituted before the suffix and the wildcards are checked."""
+    monkeypatch.setenv("INV", "data/inv.jsonl")
+    monkeypatch.setenv("DIR", "data")
+    monkeypatch.setenv("PAT", "data/*.csv")
+    make_inventory(
+        "${INV}",
+        paths="${DIR}/a.txt",
+        patterns="${PAT}",
+        path_info_out="${DIR}/info.json",
+        exclude="${DIR}/b.csv",
+    )
+    assert run_calls == [
+        RunCall(
+            "sd-make-inventory data/inv.jsonl --paths data/a.txt --pattern 'data/*.csv' "
+            "--info-out data/info.json --exclude data/b.csv",
+            {
+                "inp": ["data/a.txt", "data/info.json"],
+                "out": ["data/inv.jsonl"],
+                "optional": False,
+                "resources": None,
+                "duration": None,
+            },
+        ),
+    ]
+    assert amend_calls == [{"env": {"INV", "DIR", "PAT"}}]
+
+
 @pytest.mark.parametrize(
     ("dest", "path_zip"),
     [(None, "sub/inventory.zip"), ("dist/", "dist/inventory.zip"), ("upload.zip", "upload.zip")],
@@ -172,6 +210,42 @@ def test_zip_inventory_suffix(run_calls: list[RunCall]):
     with pytest.raises(PathError):
         zip_inventory("inventory.jsonl", "upload.tar")
     assert run_calls == []
+
+
+@pytest.mark.parametrize(
+    ("path_inventory", "dest", "path_zip", "env"),
+    [
+        ("${INV}", None, "data/inv.zip", {"INV"}),
+        ("data/inv.jsonl", "${OUT}", "dist/inv.zip", {"OUT"}),
+        ("${INV}", "${OUT}", "dist/inv.zip", {"INV", "OUT"}),
+    ],
+)
+def test_zip_inventory_env_vars(
+    run_calls: list[RunCall],
+    amend_calls,
+    monkeypatch,
+    path_inventory: str,
+    dest: str | None,
+    path_zip: str,
+    env: set[str],
+):
+    """The variables are substituted before the suffix is checked and the ZIP file is derived."""
+    monkeypatch.setenv("INV", "data/inv.jsonl")
+    monkeypatch.setenv("OUT", "dist/")
+    zip_inventory(path_inventory, dest)
+    assert run_calls == [
+        RunCall(
+            f"sd-zip-inventory data/inv.jsonl {path_zip}",
+            {
+                "inp": "data/inv.jsonl",
+                "out": path_zip,
+                "optional": False,
+                "resources": None,
+                "duration": None,
+            },
+        ),
+    ]
+    assert amend_calls == [{"env": env}]
 
 
 def test_sync_zenodo(run_calls: list[RunCall]):

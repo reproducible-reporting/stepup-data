@@ -4,7 +4,7 @@
 
 from collections.abc import Collection
 
-from stepup.core.api import run, shq
+from stepup.core.api import run, shq, subs_env_vars
 from stepup.core.exceptions import StepUpError
 from stepup.core.nglob import has_any_wildcards
 from stepup.core.path import StrPath, coerce_paths, make_path_out
@@ -89,17 +89,28 @@ def make_inventory(
         When `hash_algo` is neither `None` nor the name of a supported hash algorithm,
         when a pattern has no wildcards,
         or when `paths`, `patterns`, `path_info_inp` and `path_info_out` are all empty.
+
+    Notes
+    -----
+    Environment variables in the paths and patterns of all arguments are substituted immediately,
+    and the variables referenced are added to the calling step's `env_deps` list with `amend()`.
+    These substitutions are based on the state of `os.environ` in the calling script,
+    at the time this function is called, not when the step is executed.
     """
+    patterns = [patterns] if isinstance(patterns, str) else list(patterns)
+    exclude = [exclude] if isinstance(exclude, str) else list(exclude)
+    with subs_env_vars() as subs_env:
+        dest = subs_env(dest)
+        paths_inp = [subs_env(path) for path in coerce_paths(paths)]
+        patterns = [subs_env(pattern) for pattern in patterns]
+        path_info_inp = [subs_env(path) for path in coerce_paths(path_info_inp)]
+        path_info_out = [subs_env(path) for path in coerce_paths(path_info_out)]
+        exclude = [subs_env(entry) for entry in exclude]
     check_inventory_suffix(dest)
     if not (hash_algo is None or hash_algo in HASH_ALGOS):
         raise StepUpError(
             f"Unknown hash algorithm {hash_algo!r}. Use None or one of: {', '.join(HASH_ALGOS)}."
         )
-    paths_inp = coerce_paths(paths)
-    patterns = [patterns] if isinstance(patterns, str) else list(patterns)
-    path_info_inp = coerce_paths(path_info_inp)
-    path_info_out = coerce_paths(path_info_out)
-    exclude = [exclude] if isinstance(exclude, str) else list(exclude)
     if not (paths_inp or patterns or path_info_inp or path_info_out):
         raise StepUpError("At least one path, pattern or step info file must be given.")
     for pattern in patterns:
@@ -180,7 +191,17 @@ def zip_inventory(
     PathError
         When `path_inventory` does not have the suffix `.jsonl`,
         or when `dest` is a file without the suffix `.zip`.
+
+    Notes
+    -----
+    Environment variables in `path_inventory` and `dest` are substituted immediately,
+    and the variables referenced are added to the calling step's `env_deps` list with `amend()`.
+    These substitutions are based on the state of `os.environ` in the calling script,
+    at the time this function is called, not when the step is executed.
     """
+    with subs_env_vars() as subs_env:
+        path_inventory = subs_env(path_inventory)
+        dest = subs_env(dest)
     check_inventory_suffix(path_inventory)
     path_zip = make_path_out(path_inventory, dest, ".zip")
     return run(
@@ -245,6 +266,13 @@ def sync_zenodo(
     -------
     step_info
         Holds relevant information of the step, useful for defining follow-up steps.
+
+    Notes
+    -----
+    Environment variables in the three paths are substituted immediately,
+    and the variables referenced are added to the calling step's `env_deps` list with `amend()`.
+    These substitutions are based on the state of `os.environ` in the calling script,
+    at the time this function is called, not when the step is executed.
     """
     parts = [
         "sd-sync-zenodo",

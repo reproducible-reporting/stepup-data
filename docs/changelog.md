@@ -73,6 +73,14 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
   defaults to `None`, which follows the environment variable `STEPUP_OVERWRITE_EXPECTED`,
   as in `run_example()` of StepUp Core.
 
+### Fixed
+
+- [`make_inventory()`][stepup.data.api.make_inventory]
+  and [`zip_inventory()`][stepup.data.api.zip_inventory]
+  substitute environment variables in their path arguments before they check them.
+  Before, a call such as `zip_inventory("${INV}")` raised an error about the suffix `.jsonl`,
+  and `zip_inventory()` with a variable in `dest` raised an error about the suffix `.zip`.
+
 ## [4.3.0a0][] - 2026-11-25 {: #v4.3.0a0 }
 
 This first development release takes over the inventory tools
