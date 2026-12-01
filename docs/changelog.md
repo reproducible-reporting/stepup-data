@@ -58,9 +58,15 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
   `write_inventory()` in `stepup.data.make_inventory`
   and `zip_inventory()` in `stepup.data.zip_inventory`
   also raise a `PathError` for a wrong suffix.
+  `write_inventory()` raises a `PathError` for a directory as well.
 - The function `check_inventory()` in `stepup.data.check_inventory`
   raises a `PathError` when the inventory does not have the suffix `.jsonl`.
   Before, only the command `sd-check-inventory` checked this.
+- `sd-make-inventory` and `sd-check-inventory` report invalid arguments as a usage error,
+  without a traceback.
+  For `sd-make-inventory`, these are an inventory without the suffix `.jsonl`,
+  a pattern without wildcards or without matches,
+  a directory among the selected files, and an inventory that lists itself.
 - The optional second argument of `sd-zip-inventory` is now called `DEST`
   and may also be a directory with a trailing slash,
   as for [`zip_inventory()`][stepup.data.api.zip_inventory].

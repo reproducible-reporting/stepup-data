@@ -11,6 +11,7 @@ import sys
 from collections.abc import Sequence
 
 from stepup.core.api import amend, glob
+from stepup.core.exceptions import PathError, StepUpError
 from stepup.core.nglob import NamedGlob, has_any_wildcards
 from stepup.core.path import Path, StrPath
 from stepup.core.platform.oscompat import file_modes_available
@@ -111,16 +112,20 @@ def main(argv: Sequence[str] | None = None):
     args = parser.parse_args(argv)
     if not (args.paths or args.patterns or args.info_inp or args.info_out):
         parser.error("At least one of --paths, --pattern, --info-inp or --info-out is needed.")
-    paths = select_paths(
-        args.paths,
-        args.patterns,
-        args.exclude,
-        args.dest,
-        info_inp=args.info_inp,
-        info_out=args.info_out,
-    )
     hash_algo = None if args.hash_algo == NO_HASH else args.hash_algo
-    write_inventory(args.dest, paths, hash_algo=hash_algo, mode=args.mode)
+    try:
+        check_inventory_suffix(args.dest)
+        paths = select_paths(
+            args.paths,
+            args.patterns,
+            args.exclude,
+            args.dest,
+            info_inp=args.info_inp,
+            info_out=args.info_out,
+        )
+        write_inventory(args.dest, paths, hash_algo=hash_algo, mode=args.mode)
+    except StepUpError as exc:
+        parser.error(str(exc))
 
 
 def select_paths(
@@ -164,7 +169,7 @@ def select_paths(
 
     Raises
     ------
-    ValueError
+    StepUpError
         When a pattern has no wildcards or matches no files,
         or when the inventory itself is selected.
     """
@@ -172,12 +177,12 @@ def select_paths(
     included = set()
     for pattern in patterns:
         if not has_any_wildcards(pattern):
-            raise ValueError(
+            raise StepUpError(
                 f"The pattern {pattern} has no wildcards. List a literal path with --paths."
             )
         matches = [path for path in glob(pattern).files() if not path.endswith("/")]
         if len(matches) == 0:
-            raise ValueError(f"The pattern {pattern} matches no files.")
+            raise StepUpError(f"The pattern {pattern} matches no files.")
         included.update(path.normpath() for path in matches)
     paths_info = sorted({Path(path).normpath() for path in [*info_inp, *info_out]})
     if len(paths_info) > 0:
@@ -196,7 +201,7 @@ def select_paths(
     selected = [path for path in selected if path not in excluded]
 
     if Path(path_out).normpath() in selected:
-        raise ValueError(f"The inventory {path_out} cannot list itself.")
+        raise StepUpError(f"The inventory {path_out} cannot list itself.")
     return selected
 
 
@@ -258,9 +263,8 @@ def write_inventory(
     Raises
     ------
     PathError
-        When `path_out` does not have the suffix `.jsonl`.
-    ValueError
-        When `do_amend` is `True` and one of `paths` is a directory.
+        When `path_out` does not have the suffix `.jsonl`,
+        or when `do_amend` is `True` and one of `paths` is a directory.
     """
     path_out = Path(path_out)
     check_inventory_suffix(path_out)
@@ -285,7 +289,7 @@ def write_inventory(
     if do_amend:
         for path in unique_paths:
             if path.endswith("/") or path.is_dir():
-                raise ValueError(f"Directories are not allowed in the inventory: {path}")
+                raise PathError(f"Directories are not allowed in the inventory: {path}")
         amend(inp=unique_paths)
 
     with open(path_out, "w", encoding="utf-8", newline="\n") as fh:

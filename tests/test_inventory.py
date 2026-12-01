@@ -142,20 +142,25 @@ def test_basic(path_tmp):
 def test_output_suffix(path_tmp, capsys):
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
-        with pytest.raises(PathError, match=r"\.jsonl"):
+        with pytest.raises(SystemExit):
             make_main(["inventory.txt", "--paths", "a.txt"])
+        assert "must have a `.jsonl` extension" in capsys.readouterr().err
+        assert not Path("inventory.txt").exists()
+        with pytest.raises(PathError, match=r"must have a `\.jsonl` extension"):
+            write_inventory("inventory.txt", ["a.txt"])
         with pytest.raises(SystemExit):
             make_main(["--paths", "a.txt"])
         assert "the following arguments are required: dest" in capsys.readouterr().err
 
 
-def test_check_suffix(path_tmp):
+def test_check_suffix(path_tmp, capsys):
     path = path_tmp / "inventory.json"
     write_text(path, MD5_HEADER)
     with pytest.raises(PathError, match=r"must have a `\.jsonl` extension"):
         check_inventory(path)
-    with pytest.raises(PathError, match=r"must have a `\.jsonl` extension"):
+    with pytest.raises(SystemExit):
         check_main([path])
+    assert "must have a `.jsonl` extension" in capsys.readouterr().err
 
 
 def test_no_input(path_tmp, capsys):
@@ -213,12 +218,15 @@ def test_unquoted_pattern(path_tmp, capsys):
         assert not Path("inventory.jsonl").exists()
 
 
-def test_literal_pattern(path_tmp):
+def test_literal_pattern(path_tmp, capsys):
     """A pattern without wildcards is rejected, e.g. the single match of an unquoted pattern."""
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
-        with pytest.raises(ValueError, match=r"a\.txt has no wildcards.*--paths"):
+        with pytest.raises(SystemExit):
             make_main(["inventory.jsonl", "--pattern", "a.txt"])
+        assert "The pattern a.txt has no wildcards. List a literal path with --paths." in (
+            capsys.readouterr().err
+        )
         assert not Path("inventory.jsonl").exists()
 
 
@@ -260,27 +268,31 @@ def test_exclude_normalized(path_tmp):
         assert [record.path for record in read_records("inventory.jsonl")] == ["b.txt"]
 
 
-def test_pattern_no_match(path_tmp):
+def test_pattern_no_match(path_tmp, capsys):
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
-        with pytest.raises(ValueError, match=r"The pattern \*\.csv matches no files"):
+        with pytest.raises(SystemExit):
             make_main(["inventory.jsonl", "--paths", "a.txt", "--pattern", "*.csv"])
+        assert "The pattern *.csv matches no files." in capsys.readouterr().err
+        assert not Path("inventory.jsonl").exists()
 
 
-def test_pattern_only_directories(path_tmp):
+def test_pattern_only_directories(path_tmp, capsys):
     with contextlib.chdir(path_tmp):
         Path("sub").mkdir()
         write_text("a.txt", "aaa\n")
-        with pytest.raises(ValueError, match="matches no files"):
+        with pytest.raises(SystemExit):
             make_main(["inventory.jsonl", "--paths", "a.txt", "--pattern", "s*"])
+        assert "matches no files" in capsys.readouterr().err
 
 
-def test_output_selected(path_tmp):
+def test_output_selected(path_tmp, capsys):
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
         write_text("inventory.jsonl", "")
-        with pytest.raises(ValueError, match="cannot list itself"):
+        with pytest.raises(SystemExit):
             make_main(["inventory.jsonl", "--paths", "a.txt", "./inventory.jsonl"])
+        assert "cannot list itself" in capsys.readouterr().err
         # An excluded output is not selected.
         args = ["--paths", "a.txt", "--pattern", "inv*.jsonl", "--exclude", "*.jsonl"]
         make_main(["inventory.jsonl", *args])
@@ -540,19 +552,24 @@ def test_symbolic_link(path_tmp):
             check_main(["inventory.jsonl"])
 
 
-def test_directory(path_tmp):
-    with pytest.raises(ValueError):
+def test_directory(path_tmp, capsys):
+    with pytest.raises(SystemExit):
         make_main([path_tmp / "inventory.jsonl", "--paths", path_tmp])
+    assert "Directories are not allowed in the inventory" in capsys.readouterr().err
+    assert not (path_tmp / "inventory.jsonl").exists()
+    with pytest.raises(PathError, match="Directories are not allowed in the inventory"):
+        write_inventory(path_tmp / "inventory.jsonl", [path_tmp])
 
 
 @pytest.mark.requires_symlinks
-def test_symbolic_link_directory(path_tmp):
+def test_symbolic_link_directory(path_tmp, capsys):
     path_sub = path_tmp / "sub"
     path_sub.mkdir()
     with contextlib.chdir(path_tmp):
         Path("link").symlink_to("sub", target_is_directory=True)
-        with pytest.raises(ValueError):
+        with pytest.raises(SystemExit):
             make_main(["inventory.jsonl", "--paths", "link"])
+        assert "Directories are not allowed in the inventory: link" in capsys.readouterr().err
         # Without amending, a link to a directory is recorded as a link.
         write_inventory("inventory.jsonl", ["link"], do_amend=False)
         assert read_records("inventory.jsonl") == [LinkRecord("link", "sub")]

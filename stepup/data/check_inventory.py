@@ -6,6 +6,7 @@ import argparse
 import sys
 from collections.abc import Sequence
 
+from stepup.core.exceptions import PathError
 from stepup.core.path import Path, StrPath
 
 from .inventory import check_inventory_suffix, check_record, compute_record, open_inventory
@@ -22,6 +23,10 @@ def main(argv: Sequence[str] | None = None):
         "inventory", help="An inventory file with suffix .jsonl, written by sd-make-inventory."
     )
     args = parser.parse_args(argv)
+    try:
+        check_inventory_suffix(args.inventory)
+    except PathError as exc:
+        parser.error(str(exc))
     check_inventory(args.inventory)
 
 
