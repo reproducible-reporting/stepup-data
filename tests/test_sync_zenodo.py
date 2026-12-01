@@ -624,7 +624,7 @@ def test_parse_args_check_md5():
     ],
 )
 def test_parse_args_suffix(capsys, argv, message):
-    """A path with an unsupported suffix is a usage error, reported before any file is read."""
+    """A path with an unsupported extension is a usage error, reported before any file is read."""
     with pytest.raises(SystemExit) as exc_info:
         parse_args(argv)
     assert exc_info.value.code == 2
@@ -635,7 +635,7 @@ def test_parse_args_suffix(capsys, argv, message):
 
 
 def test_parse_args_suffix_case():
-    """The suffixes of the paths are not case-sensitive."""
+    """The extensions of the paths are not case-sensitive."""
     args = parse_args(["SYNC_ZENODO.YML", "README.MD", "ZENODO_INVENTORY.JSONL"])
     assert args.config == "SYNC_ZENODO.YML"
     assert args.description == "README.MD"

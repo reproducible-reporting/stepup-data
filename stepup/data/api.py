@@ -7,7 +7,7 @@ from collections.abc import Iterable
 from stepup.core.api import run, shq, subs_env_vars
 from stepup.core.exceptions import StepUpError
 from stepup.core.nglob import has_any_wildcards
-from stepup.core.path import StrPath, check_suffix, coerce_paths, make_path_out
+from stepup.core.path import StrPath, check_extension, coerce_paths, make_path_out
 from stepup.core.stepinfo import StepInfo
 
 from .inventory import DEFAULT_HASH_ALGO, HASH_ALGOS
@@ -30,7 +30,7 @@ def make_inventory(
     resources: dict[str, int] | str | None = None,
     duration: float | None = None,
 ) -> StepInfo:
-    """Create an inventory file, in JSON Lines format with suffix `.jsonl`.
+    """Create an inventory file, in JSON Lines format with the extension `.jsonl`.
 
     The format and the selection of the files are explained in the documentation of StepUp Data,
     under "Inventory Files".
@@ -39,7 +39,7 @@ def make_inventory(
     Parameters
     ----------
     dest
-        The inventory file to write, with suffix `.jsonl`.
+        The inventory file to write, with the extension `.jsonl`.
     paths
         Files to include in the inventory, in the given order.
         They are never interpreted as patterns, and may be outputs of other steps.
@@ -84,7 +84,7 @@ def make_inventory(
     Raises
     ------
     PathError
-        When `dest` does not have the suffix `.jsonl`.
+        When `dest` does not have the extension `.jsonl`.
     StepUpError
         When `hash_algo` is neither `"none"` nor the name of a supported hash algorithm,
         when a pattern has no wildcards,
@@ -106,7 +106,7 @@ def make_inventory(
         su_paths_info_inp = [subs_env(path) for path in coerce_paths(paths_info_inp)]
         su_paths_info_out = [subs_env(path) for path in coerce_paths(paths_info_out)]
         su_exclude = [subs_env(entry) for entry in exclude]
-    check_suffix(su_dest, ".jsonl", "dest")
+    check_extension(su_dest, ".jsonl", "dest")
     if not (hash_algo == "none" or hash_algo in HASH_ALGOS):
         raise StepUpError(
             "`hash_algo` must be 'none' for no digests "
@@ -160,7 +160,7 @@ def zip_inventory(
     Parameters
     ----------
     path_inventory
-        An inventory file with suffix `.jsonl`,
+        An inventory file with the extension `.jsonl`,
         created with `make_inventory()` or with the command-line script `sd-make-inventory`.
         The files are stored in the ZIP file under the paths of their records,
         which must therefore be inside the directory of the inventory.
@@ -171,9 +171,9 @@ def zip_inventory(
         to check the unpacked files with `check_inventory()` or `sd-check-inventory`.
     dest
         Output destination: `None`, a directory with a trailing slash, or a file.
-        When `None`, the ZIP file is written next to the inventory, with suffix `.zip`.
-        In a directory, the ZIP file has the name of the inventory, with suffix `.zip`.
-        A file must have suffix `.zip`.
+        When `None`, the ZIP file is written next to the inventory, with the extension `.zip`.
+        In a directory, the ZIP file has the name of the inventory, with the extension `.zip`.
+        A file must have the extension `.zip`.
     optional
         When `True`, the step is only executed when needed by other steps.
     resources
@@ -191,8 +191,8 @@ def zip_inventory(
     Raises
     ------
     PathError
-        When `path_inventory` does not have the suffix `.jsonl`,
-        or when `dest` is a file without the suffix `.zip`.
+        When `path_inventory` does not have the extension `.jsonl`,
+        or when `dest` is a file without the extension `.zip`.
 
     Notes
     -----
@@ -204,7 +204,7 @@ def zip_inventory(
     with subs_env_vars() as subs_env:
         su_path_inventory = subs_env(path_inventory)
         su_dest = subs_env(dest)
-    check_suffix(su_path_inventory, ".jsonl", "path_inventory")
+    check_extension(su_path_inventory, ".jsonl", "path_inventory")
     path_out = make_path_out(su_path_inventory, su_dest, ".zip")
     parts = ["sd-zip-inventory", shq(su_path_inventory), shq(path_out)]
     return run(
@@ -233,7 +233,7 @@ def check_inventory(
     Parameters
     ----------
     path_inventory
-        An inventory file with suffix `.jsonl`,
+        An inventory file with the extension `.jsonl`,
         created with `make_inventory()` or with the command-line script `sd-make-inventory`.
         The paths of its records are relative to its parent directory.
         The listed files are amended as inputs of the step,
@@ -255,7 +255,7 @@ def check_inventory(
     Raises
     ------
     PathError
-        When `path_inventory` does not have the suffix `.jsonl`.
+        When `path_inventory` does not have the extension `.jsonl`.
 
     Notes
     -----
@@ -266,7 +266,7 @@ def check_inventory(
     """
     with subs_env_vars() as subs_env:
         su_path_inventory = subs_env(path_inventory)
-    check_suffix(su_path_inventory, ".jsonl", "path_inventory")
+    check_extension(su_path_inventory, ".jsonl", "path_inventory")
     parts = ["sd-check-inventory", shq(su_path_inventory)]
     return run(" ".join(parts), inp=su_path_inventory, resources=resources, duration=duration)
 
@@ -293,12 +293,12 @@ def sync_zenodo(
     ----------
     path_config
         The configuration file for the Zenodo upload, in YAML, JSON or TOML format,
-        which is selected by the suffix `.yaml`, `.yml`, `.json` or `.toml`.
+        which is selected by the extension `.yaml`, `.yml`, `.json` or `.toml`.
     path_description
         A Markdown (`.md`) or HTML (`.html`) file with the description of the dataset.
         Markdown is converted to HTML before it is sent to Zenodo.
     path_inventory
-        The inventory of the files to upload, with suffix `.jsonl`,
+        The inventory of the files to upload, with the extension `.jsonl`,
         usually written by `make_inventory()` with the default hash algorithm, MD5.
         The paths in the inventory are relative to its parent directory.
         Zenodo does not support directory layouts or symbolic links,
@@ -328,10 +328,10 @@ def sync_zenodo(
     Raises
     ------
     PathError
-        When `path_config` is named `.zenodo.json` or has an unsupported suffix,
-        when `path_description` has a suffix other than `.md` or `.html`,
-        or when `path_inventory` does not have the suffix `.jsonl`.
-        The suffixes of `path_config` and `path_description` are not case-sensitive.
+        When `path_config` is named `.zenodo.json` or has an unsupported extension,
+        when `path_description` has an extension other than `.md` or `.html`,
+        or when `path_inventory` does not have the extension `.jsonl`.
+        The extensions of `path_config` and `path_description` are not case-sensitive.
 
     Notes
     -----

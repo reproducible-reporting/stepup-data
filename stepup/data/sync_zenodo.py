@@ -64,7 +64,7 @@ from rich.json import JSON
 from stepup.core.api import amend, is_offline
 from stepup.core.exceptions import PathError, ReportedError
 from stepup.core.extapi import console_script
-from stepup.core.path import Path, lower_suffix
+from stepup.core.path import Path, lower_extension
 from stepup.core.utils import open_regular_file
 from stepup.data.inventory import InventoryError, LinkRecord, open_inventory
 from stepup.data.zenodo_paths import CONFIG_FORMATS, check_sync_zenodo_paths
@@ -1541,7 +1541,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "config",
         type=Path,
         help="Configuration file. "
-        f"The format is selected by its suffix: {', '.join(CONFIG_FORMATS)}.",
+        f"The format is selected by its extension: {', '.join(CONFIG_FORMATS)}.",
     )
     parser.add_argument(
         "description",
@@ -1552,7 +1552,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "inventory",
         type=Path,
-        help="The inventory with suffix .jsonl, written by sd-make-inventory, "
+        help="The inventory with the extension .jsonl, written by sd-make-inventory, "
         "which lists the files to upload to Zenodo, with their MD5 checksums. "
         "The first file is shown in the preview on Zenodo.",
     )
@@ -1616,7 +1616,7 @@ CONFIG_LOADERS = {"JSON": _load_json, "TOML": _load_toml, "YAML": _load_yaml}
 
 
 def _load_config_data(path: str | Path) -> dict[str, Any]:
-    """Load the raw contents of a config file, selecting the parser by file name suffix.
+    """Load the raw contents of a config file, selecting the parser by file extension.
 
     Parameters
     ----------
@@ -1629,7 +1629,7 @@ def _load_config_data(path: str | Path) -> dict[str, Any]:
         The mapping parsed from the file, not structured into a `Config` yet.
     """
     path = Path(path)
-    loader = CONFIG_LOADERS[CONFIG_FORMATS[lower_suffix(path)]]
+    loader = CONFIG_LOADERS[CONFIG_FORMATS[lower_extension(path)]]
     try:
         data = loader(path)
     except (OSError, ValueError, yaml.YAMLError) as exc:
@@ -1845,7 +1845,7 @@ def _load_description(path: str | Path) -> str:
         raise ZenodoError(f"Description file {path} does not exist.")
     with open(path, encoding="utf-8") as fh:
         description = fh.read()
-    if lower_suffix(path) == ".md":
+    if lower_extension(path) == ".md":
         description = MarkdownIt().render(description)
     if len(description) < MIN_DESCRIPTION_LEN:
         raise ZenodoError(

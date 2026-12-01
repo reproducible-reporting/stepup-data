@@ -88,7 +88,7 @@ zip_inventory("inventory.jsonl", "archive/")  # writes archive/inventory.zip
 zip_inventory("inventory.jsonl", "dataset.zip")  # same as in StepUp RepRep 4.2
 ```
 
-The inventory must have suffix `.jsonl` and the ZIP file must have suffix `.zip`.
+The inventory must have the extension `.jsonl` and the ZIP file must have the extension `.zip`.
 The files listed in the inventory are now inputs of the step,
 so the ZIP file is rebuilt when one of them changes, even when the inventory stays the same.
 

@@ -68,29 +68,29 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
   because `None` means "the default" for the arguments of other API functions.
   `NO_HASH` of `stepup.data.make_inventory` is removed.
 - `make_inventory()` and `zip_inventory()` raise a `PathError`
-  for an inventory without the suffix `.jsonl`,
+  for an inventory without the extension `.jsonl`,
   and `make_inventory()` raises a `StepUpError` for its other invalid arguments,
   instead of a `ValueError`.
   Both are subclasses of `ValueError`.
   `write_inventory()` in `stepup.data.make_inventory`
   and `zip_inventory()` in `stepup.data.zip_inventory`
-  also raise a `PathError` for a wrong suffix.
+  also raise a `PathError` for a wrong extension.
   `write_inventory()` raises a `PathError` for a directory as well.
 - The function `check_inventory()` in `stepup.data.check_inventory`
-  raises a `PathError` when the inventory does not have the suffix `.jsonl`.
+  raises a `PathError` when the inventory does not have the extension `.jsonl`.
   Before, only the command `sd-check-inventory` checked this.
 - `sd-make-inventory` and `sd-check-inventory` report invalid arguments as a usage error,
   without a traceback.
-  For `sd-make-inventory`, these are an inventory without the suffix `.jsonl`,
+  For `sd-make-inventory`, these are an inventory without the extension `.jsonl`,
   a pattern without wildcards or without matches,
   a directory among the selected files, and an inventory that lists itself.
 - [`sync_zenodo()`][stepup.data.api.sync_zenodo] raises a `PathError`
-  for a configuration file with an unsupported suffix or named `.zenodo.json`,
-  for a description without the suffix `.md` or `.html`,
-  and for an inventory without the suffix `.jsonl`,
+  for a configuration file with an unsupported extension or named `.zenodo.json`,
+  for a description without the extension `.md` or `.html`,
+  and for an inventory without the extension `.jsonl`,
   instead of defining a step that fails.
   `sd-sync-zenodo` reports the same cases as a usage error.
-  Before, it did not check the suffix of the inventory.
+  Before, it did not check the extension of the inventory.
 - The optional second argument of `sd-zip-inventory` is now called `dest`
   and may also be a directory with a trailing slash,
   as for [`zip_inventory()`][stepup.data.api.zip_inventory].
@@ -102,7 +102,7 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
 - The argument `overwrite_expected` of `run_example()` in `stepup.data.pytest`
   defaults to `None`, which follows the environment variable `STEPUP_OVERWRITE_EXPECTED`,
   as in `run_example()` of StepUp Core.
-- A wrong suffix of a path argument is reported by `check_suffix()` of StepUp Core,
+- A wrong extension of a path argument is reported by `check_extension()` of StepUp Core,
   with one message that names the argument,
   e.g. "`path_inventory` must have the extension `.jsonl`, got inventory.json."
   in the API and "`inventory` must have ..." in a command.
@@ -111,8 +111,8 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
 - Other error messages of `make_inventory()` and `sd-make-inventory`
   follow the same style, with names of arguments and options in backticks and quoted values,
   e.g. "The pattern 'a.txt' has no wildcards. List a literal path with `--paths`."
-- The suffix `.jsonl` of an inventory and `.zip` of a ZIP file are recognized in any case,
-  e.g. `Inventory.JSONL`, like the suffixes of the files of `sync_zenodo()`.
+- The extension `.jsonl` of an inventory and `.zip` of a ZIP file are recognized in any case,
+  e.g. `Inventory.JSONL`, like the extensions of the files of `sync_zenodo()`.
 - **Breaking:** The modules of the commands `sd-zip-inventory` and `sd-check-inventory`
   only export `main()` in `__all__`.
   The worker function `zip_inventory()` in `stepup.data.zip_inventory`
@@ -167,8 +167,8 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
 - [`make_inventory()`][stepup.data.api.make_inventory]
   and [`zip_inventory()`][stepup.data.api.zip_inventory]
   substitute environment variables in their path arguments before they check them.
-  Before, a call such as `zip_inventory("${INV}")` raised an error about the suffix `.jsonl`,
-  and `zip_inventory()` with a variable in `dest` raised an error about the suffix `.zip`.
+  Before, a call such as `zip_inventory("${INV}")` raised an error about the extension `.jsonl`,
+  and `zip_inventory()` with a variable in `dest` raised an error about the extension `.zip`.
 
 ## [4.3.0a0][] - 2026-11-25 {: #v4.3.0a0 }
 

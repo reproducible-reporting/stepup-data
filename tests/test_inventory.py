@@ -169,7 +169,7 @@ def test_output_suffix(path_tmp, capsys):
         assert "the following arguments are required: dest" in capsys.readouterr().err
 
 
-def test_check_suffix(path_tmp, capsys):
+def test_check_extension(path_tmp, capsys):
     path = path_tmp / "inventory.json"
     write_text(path, MD5_HEADER)
     with pytest.raises(PathError, match=r"`path_inventory` must have the extension `\.jsonl`"):

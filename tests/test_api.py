@@ -161,7 +161,7 @@ def test_make_inventory_reprep_calls(run_calls: list[RunCall]):
 
 
 def test_make_inventory_env_vars(run_calls: list[RunCall], amend_calls, monkeypatch):
-    """The variables are substituted before the suffix and the wildcards are checked."""
+    """The variables are substituted before the extension and the wildcards are checked."""
     monkeypatch.setenv("INV", "data/inv.jsonl")
     monkeypatch.setenv("DIR", "data")
     monkeypatch.setenv("PAT", "data/*.csv")
@@ -233,7 +233,7 @@ def test_zip_inventory_env_vars(
     path_zip: str,
     env: set[str],
 ):
-    """The variables are substituted before the suffix is checked and the ZIP file is derived."""
+    """The variables are substituted before the extension is checked and the ZIP file is derived."""
     monkeypatch.setenv("INV", "data/inv.jsonl")
     monkeypatch.setenv("OUT", "dist/")
     zip_inventory(path_inventory, dest)
@@ -270,7 +270,7 @@ def test_check_inventory_suffix(run_calls: list[RunCall]):
 
 
 def test_check_inventory_env_vars(run_calls: list[RunCall], amend_calls, monkeypatch):
-    """The variables are substituted before the suffix is checked."""
+    """The variables are substituted before the extension is checked."""
     monkeypatch.setenv("INV", "data/inv.jsonl")
     check_inventory("${INV}")
     assert run_calls == [
@@ -365,7 +365,7 @@ def test_sync_zenodo_suffix(run_calls: list[RunCall], paths: tuple[str, str, str
 
 
 def test_sync_zenodo_suffix_case(run_calls: list[RunCall]):
-    """The suffixes of the configuration and the description are not case-sensitive."""
+    """The extensions of the configuration and the description are not case-sensitive."""
     sync_zenodo("SYNC_ZENODO.YML", "README.MD", "zenodo_inventory.jsonl")
     assert [call.command for call in run_calls] == [
         "sd-sync-zenodo SYNC_ZENODO.YML README.MD zenodo_inventory.jsonl --no-check-md5",
@@ -373,7 +373,7 @@ def test_sync_zenodo_suffix_case(run_calls: list[RunCall]):
 
 
 def test_sync_zenodo_env_vars(run_calls: list[RunCall], amend_calls, monkeypatch):
-    """The variables are substituted before the suffixes are checked."""
+    """The variables are substituted before the extensions are checked."""
     monkeypatch.setenv("CONFIG", "sub/sync_zenodo.yaml")
     monkeypatch.setenv("DESCRIPTION", "sub/zenodo_description.md")
     monkeypatch.setenv("INV", "sub/zenodo_inventory.jsonl")

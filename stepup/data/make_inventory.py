@@ -14,7 +14,7 @@ from stepup.core.api import amend, glob
 from stepup.core.exceptions import PathError, StepUpError
 from stepup.core.extapi import console_script
 from stepup.core.nglob import NamedGlob, has_any_wildcards
-from stepup.core.path import Path, StrPath, check_suffix, to_slash
+from stepup.core.path import Path, StrPath, check_extension, to_slash
 from stepup.core.platform.oscompat import file_modes_available
 from stepup.core.stepinfo import StepInfo, load_step_info
 
@@ -55,7 +55,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "Quote the patterns, so that the shell does not expand them.",
     )
     parser.add_argument(
-        "dest", type=to_slash, help="The inventory file to write, with suffix .jsonl."
+        "dest", type=to_slash, help="The inventory file to write, with the extension .jsonl."
     )
     parser.add_argument(
         "--paths",
@@ -137,7 +137,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
                 f"The pattern {pattern!r} has no wildcards. List a literal path with `--paths`."
             )
     try:
-        check_suffix(args.dest, ".jsonl", "dest")
+        check_extension(args.dest, ".jsonl", "dest")
     except PathError as exc:
         parser.error(str(exc))
     return args
@@ -251,7 +251,7 @@ def write_inventory(
     Parameters
     ----------
     path_out
-        The location of the inventory file to be written, with suffix `.jsonl`.
+        The location of the inventory file to be written, with the extension `.jsonl`.
     paths
         The paths to be included in the inventory, in the order of the records.
         These must be paths relative to the current working directory.
@@ -273,14 +273,14 @@ def write_inventory(
     Raises
     ------
     PathError
-        When `path_out` does not have the suffix `.jsonl`,
+        When `path_out` does not have the extension `.jsonl`,
         or when `do_amend` is `True` and one of `paths` is a directory.
     InventoryError
         When one of `paths` cannot be recorded in the inventory,
         e.g. because it does not exist.
     """
     path_out = Path(path_out)
-    check_suffix(path_out, ".jsonl", "path_out")
+    check_extension(path_out, ".jsonl", "path_out")
     header = InventoryHeader(hash_algo, mode)
     if mode and not file_modes_available():
         print(

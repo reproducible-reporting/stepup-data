@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from stepup.core.api import amend
 from stepup.core.exceptions import PathError
 from stepup.core.extapi import console_script
-from stepup.core.path import Path, StrPath, check_suffix
+from stepup.core.path import Path, StrPath, check_extension
 
 from .inventory import check_record, compute_record, open_inventory
 
@@ -31,11 +31,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "inventory",
         type=Path,
-        help="An inventory file with suffix .jsonl, written by sd-make-inventory.",
+        help="An inventory file with the extension .jsonl, written by sd-make-inventory.",
     )
     args = parser.parse_args(argv)
     try:
-        check_suffix(args.inventory, ".jsonl", "inventory")
+        check_extension(args.inventory, ".jsonl", "inventory")
     except PathError as exc:
         parser.error(str(exc))
     return args
@@ -47,7 +47,7 @@ def check_inventory(path_inventory: StrPath):
     Parameters
     ----------
     path_inventory
-        The inventory file, with suffix `.jsonl`.
+        The inventory file, with the extension `.jsonl`.
         The paths of its records are relative to its parent directory.
         The listed files are amended as inputs of the current step,
         so that the check runs again when they change,
@@ -56,12 +56,12 @@ def check_inventory(path_inventory: StrPath):
     Raises
     ------
     PathError
-        When `path_inventory` does not have the suffix `.jsonl`.
+        When `path_inventory` does not have the extension `.jsonl`.
     InventoryError
         When the inventory cannot be read or when a file differs from its record.
     """
     path_inventory = Path(path_inventory)
-    check_suffix(path_inventory, ".jsonl", "path_inventory")
+    check_extension(path_inventory, ".jsonl", "path_inventory")
     root = path_inventory.parent
     with open_inventory(path_inventory) as reader:
         header = reader.header

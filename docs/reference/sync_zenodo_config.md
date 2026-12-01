@@ -159,7 +159,7 @@ which is a different file that Zenodo reads through a different code path.
 A file named `.zenodo.json` is rejected as a configuration file for this reason.
 
 The configuration may also be written in JSON or TOML.
-The parser is selected by the suffix of the file name:
+The parser is selected by the extension of the file name:
 `.yaml` and `.yml` for YAML, `.json` for JSON and `.toml` for TOML.
 There is no option to override this choice.
 All three formats carry the same fields and produce the same metadata,

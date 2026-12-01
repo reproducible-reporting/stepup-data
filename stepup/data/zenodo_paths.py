@@ -8,16 +8,16 @@ without loading the libraries needed to contact Zenodo.
 """
 
 from stepup.core.exceptions import PathError
-from stepup.core.path import StrPath, check_suffix, coerce_path
+from stepup.core.path import StrPath, check_extension, coerce_path
 
 __all__ = ("CONFIG_FORMATS", "check_sync_zenodo_paths")
 
 
 CONFIG_FORMATS = {".json": "JSON", ".toml": "TOML", ".yaml": "YAML", ".yml": "YAML"}
-"""The format of a configuration file for each supported suffix, in lowercase."""
+"""The format of a configuration file for each supported extension, in lowercase."""
 
 DESCRIPTION_SUFFIXES = (".html", ".md")
-"""The supported suffixes of a description file, in lowercase."""
+"""The supported extensions of a description file, in lowercase."""
 
 LEGACY_ZENODO_JSON = ".zenodo.json"
 """The metadata file that Zenodo reads when it archives a GitHub release."""
@@ -32,16 +32,16 @@ def check_sync_zenodo_paths(
 ):
     """Check the names of the files to synchronize with Zenodo, without reading them.
 
-    The suffixes are compared case-insensitively.
+    The extensions are compared case-insensitively.
 
     Parameters
     ----------
     path_config
-        The configuration file, with a suffix in `CONFIG_FORMATS`.
+        The configuration file, with an extension in `CONFIG_FORMATS`.
     path_description
-        The description file, with a suffix in `DESCRIPTION_SUFFIXES`.
+        The description file, with an extension in `DESCRIPTION_SUFFIXES`.
     path_inventory
-        The inventory, with suffix `.jsonl`.
+        The inventory, with the extension `.jsonl`.
     names
         The names of the arguments that hold the three paths, for the error messages.
 
@@ -49,9 +49,9 @@ def check_sync_zenodo_paths(
     ------
     PathError
         When `path_config` is named `.zenodo.json`
-        or does not have one of the suffixes in `CONFIG_FORMATS`,
-        when `path_description` does not have one of the suffixes in `DESCRIPTION_SUFFIXES`,
-        or when `path_inventory` does not have the suffix `.jsonl`.
+        or does not have one of the extensions in `CONFIG_FORMATS`,
+        when `path_description` does not have one of the extensions in `DESCRIPTION_SUFFIXES`,
+        or when `path_inventory` does not have the extension `.jsonl`.
     """
     path_config = coerce_path(path_config)
     if path_config.name == LEGACY_ZENODO_JSON:
@@ -63,6 +63,6 @@ def check_sync_zenodo_paths(
             "https://developers.zenodo.org/#github"
         )
     name_config, name_description, name_inventory = names
-    check_suffix(path_config, CONFIG_FORMATS, name_config)
-    check_suffix(path_description, DESCRIPTION_SUFFIXES, name_description)
-    check_suffix(path_inventory, ".jsonl", name_inventory)
+    check_extension(path_config, CONFIG_FORMATS, name_config)
+    check_extension(path_description, DESCRIPTION_SUFFIXES, name_description)
+    check_extension(path_inventory, ".jsonl", name_inventory)

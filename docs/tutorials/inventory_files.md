@@ -77,7 +77,7 @@ sd-make-inventory inventory.jsonl --paths README.txt --pattern 'data/**' --exclu
 ```
 
 The only positional argument is the inventory output file,
-which is required and must have the suffix `.jsonl`.
+which is required and must have the extension `.jsonl`.
 At least one of `--paths`, `--pattern`, `--info-inp` or `--info-out` is needed.
 The options that select or exclude files can all be repeated.
 The options `--paths`, `--info-inp` and `--info-out` take one or more values,

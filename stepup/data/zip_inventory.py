@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from stepup.core.api import amend
 from stepup.core.exceptions import PathError
 from stepup.core.extapi import console_script
-from stepup.core.path import Path, StrPath, check_suffix, make_path_out, to_slash
+from stepup.core.path import Path, StrPath, check_extension, make_path_out, to_slash
 
 from .inventory import (
     InventoryError,
@@ -59,7 +59,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "inventory",
         type=Path,
-        help="The inventory file with all files to be zipped, with suffix .jsonl. "
+        help="The inventory file with all files to be zipped, with the extension .jsonl. "
         "The files will be checked against the inventory before archiving. "
         "The inventory itself is not added to the ZIP file.",
     )
@@ -68,9 +68,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         nargs="?",
         type=to_slash,
         help="Output destination: omitted, a directory (with a trailing slash) or a file. "
-        "When omitted, the ZIP file is written next to the inventory, with suffix .zip. "
-        "In a directory, the ZIP file has the name of the inventory, with suffix .zip. "
-        "A file must have suffix .zip.",
+        "When omitted, the ZIP file is written next to the inventory, with the extension .zip. "
+        "In a directory, the ZIP file has the name of the inventory, with the extension .zip. "
+        "A file must have the extension .zip.",
     )
     args = parser.parse_args(argv)
     try:
@@ -86,9 +86,9 @@ def _resolve_dest(path_inventory: Path, dest: str | None) -> Path:
     Parameters
     ----------
     path_inventory
-        The inventory file, with suffix `.jsonl`.
+        The inventory file, with the extension `.jsonl`.
     dest
-        `None`, a directory with a trailing slash, or a file with suffix `.zip`,
+        `None`, a directory with a trailing slash, or a file with the extension `.zip`,
         as for `stepup.data.api.zip_inventory()`.
 
     Returns
@@ -99,13 +99,13 @@ def _resolve_dest(path_inventory: Path, dest: str | None) -> Path:
     Raises
     ------
     PathError
-        When the inventory does not have the suffix `.jsonl`,
-        when `dest` is a file without the suffix `.zip`,
+        When the inventory does not have the extension `.jsonl`,
+        when `dest` is a file without the extension `.zip`,
         or when `dest` is an existing directory without a trailing slash.
     ValueError
         When the directory of the ZIP file does not exist.
     """
-    check_suffix(path_inventory, ".jsonl", "inventory")
+    check_extension(path_inventory, ".jsonl", "inventory")
     path_zip = make_path_out(path_inventory, dest, ".zip", reject_existing_dir=True)
     # Checked before zipping, which may take long, instead of when the ZIP file is moved.
     path_dir = path_zip.parent
@@ -120,7 +120,7 @@ def zip_inventory(path_inventory: StrPath, path_zip: StrPath):
     Parameters
     ----------
     path_inventory
-        The inventory file, with suffix `.jsonl`.
+        The inventory file, with the extension `.jsonl`.
         All files listed in the inventory are checked and then zipped.
         They are checked against the digests in the inventory when it has them,
         and otherwise only against the sizes, permission bits and link targets.
@@ -131,23 +131,23 @@ def zip_inventory(path_inventory: StrPath, path_zip: StrPath):
         so they must not start with `../`.
         The inventory itself is not added to the ZIP file.
     path_zip
-        The ZIP file to be created, with suffix `.zip`.
+        The ZIP file to be created, with the extension `.zip`.
         The existing ZIP file with the same path is only overwritten
         when the ZIP file is first successfully created in a temporary directory.
 
     Raises
     ------
     PathError
-        When `path_inventory` does not have the suffix `.jsonl`,
-        or when `path_zip` does not have the suffix `.zip`.
+        When `path_inventory` does not have the extension `.jsonl`,
+        or when `path_zip` does not have the extension `.zip`.
     InventoryError
         When a file differs from its record,
         or when a record has a path outside the directory of the inventory.
     """
     path_inventory = Path(path_inventory)
-    check_suffix(path_inventory, ".jsonl", "path_inventory")
+    check_extension(path_inventory, ".jsonl", "path_inventory")
     path_zip = Path(path_zip)
-    check_suffix(path_zip, ".zip", "path_zip")
+    check_extension(path_zip, ".zip", "path_zip")
 
     root = path_inventory.parent
     with open_inventory(path_inventory) as reader:
