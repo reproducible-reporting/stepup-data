@@ -91,7 +91,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         action="extend",
         type=Path,
         default=[],
-        metavar="INFO",
+        metavar="PATH",
         help="Step info files, whose input paths are included. "
         "The included files come after those of --paths, sorted. "
         "This option takes one or more files and can be repeated.",
@@ -102,7 +102,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         action="extend",
         type=Path,
         default=[],
-        metavar="INFO",
+        metavar="PATH",
         help="Step info files, whose output paths are included. "
         "The included files come after those of --paths, sorted. "
         "This option takes one or more files and can be repeated.",

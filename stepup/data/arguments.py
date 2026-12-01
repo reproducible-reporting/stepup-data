@@ -44,7 +44,8 @@ def check_sync_zenodo_paths(
     path_inventory
         The inventory, with the extension `.jsonl`.
     names
-        The names of the arguments that hold the three paths, for the error messages.
+        The names of the arguments or the options that hold the three paths,
+        used in the error messages.
 
     Raises
     ------

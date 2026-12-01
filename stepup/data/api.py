@@ -48,8 +48,8 @@ def make_inventory(
 ) -> StepInfo:
     """Create an inventory file in JSON Lines format.
 
-    The format and the selection of the files are explained in the documentation of StepUp Data,
-    under "Inventory Files".
+    The format and the selection of the files are explained in
+    [Inventory Files](../tutorials/inventory_files.md).
     All paths and patterns are relative to the working directory of the step.
 
     Parameters
