@@ -11,7 +11,8 @@ import zipfile
 from collections.abc import Sequence
 
 from stepup.core.api import amend
-from stepup.core.path import Path, StrPath
+from stepup.core.exceptions import PathError
+from stepup.core.path import Path, StrPath, make_path_out
 
 from .inventory import LinkRecord, check_record, compute_record, open_inventory
 
@@ -41,12 +42,64 @@ def main(argv: Sequence[str] | None = None):
         "The files will be checked against the inventory before archiving. "
         "The inventory itself is not added to the ZIP file.",
     )
-    parser.add_argument("output_zip", nargs="?", help="Destination zip file.")
+    parser.add_argument(
+        "dest",
+        metavar="DEST",
+        nargs="?",
+        help="Output destination: omitted, a directory (with a trailing slash) or a file. "
+        "When omitted, the ZIP file is written next to the inventory, with suffix .zip. "
+        "In a directory, the ZIP file has the name of the inventory, with suffix .zip. "
+        "A file must have suffix .zip.",
+    )
     args = parser.parse_args(argv)
-    zip_inventory(args.inventory, args.output_zip)
+    try:
+        path_zip = _resolve_dest(args.inventory, args.dest)
+    except (PathError, ValueError) as exc:
+        parser.error(str(exc))
+    zip_inventory(args.inventory, path_zip)
 
 
-def zip_inventory(path_inventory: StrPath, path_zip: StrPath | None = None):
+def _resolve_dest(path_inventory: str, dest: str | None) -> Path:
+    """Derive the ZIP file from the destination given on the command line.
+
+    Parameters
+    ----------
+    path_inventory
+        The inventory file, with suffix `.jsonl`.
+    dest
+        `None`, a directory with a trailing slash, or a file with suffix `.zip`,
+        as for `stepup.data.api.zip_inventory()`.
+
+    Returns
+    -------
+    path_zip
+        The ZIP file to write.
+
+    Raises
+    ------
+    ValueError
+        When the inventory does not have the suffix `.jsonl`,
+        when `dest` is an existing directory without a trailing slash,
+        or when the directory of the ZIP file does not exist.
+    PathError
+        When `dest` is a file without the suffix `.zip`.
+    """
+    if not path_inventory.endswith(".jsonl"):
+        raise ValueError(f"The inventory file must have a `.jsonl` extension. Got {path_inventory}")
+    # The trailing slash is required, as in the API,
+    # so that the meaning of `dest` does not depend on what exists on disk.
+    if dest is not None and not dest.endswith("/") and Path(dest).is_dir():
+        suggestion = make_path_out(path_inventory, f"{dest}/", ".zip")
+        raise ValueError(f"{dest} is a directory. Use {dest}/ to write {suggestion}")
+    path_zip = make_path_out(path_inventory, dest, ".zip")
+    # Checked before zipping, which may take long, instead of when the ZIP file is moved.
+    path_dir = path_zip.parent
+    if not (path_dir == "" or path_dir.is_dir()):
+        raise ValueError(f"The directory of the ZIP file does not exist: {path_dir}")
+    return path_zip
+
+
+def zip_inventory(path_inventory: StrPath, path_zip: StrPath):
     """Create a reproducible zip file.
 
     Parameters
@@ -62,8 +115,7 @@ def zip_inventory(path_inventory: StrPath, path_zip: StrPath | None = None):
         so they must not start with `../`.
         The inventory itself is not added to the ZIP file.
     path_zip
-        The ZIP file to be created.
-        When not given, the `.zip` suffix is added to the prefix of `path_inventory`.
+        The ZIP file to be created, with suffix `.zip`.
         The existing ZIP file with the same path is only overwritten
         when the ZIP file is first successfully created in a temporary directory.
 
@@ -76,7 +128,7 @@ def zip_inventory(path_inventory: StrPath, path_zip: StrPath | None = None):
     path_inventory = Path(path_inventory)
     if not path_inventory.endswith(".jsonl"):
         raise ValueError(f"The inventory file must have a `.jsonl` extension. Got {path_inventory}")
-    path_zip = Path(path_inventory[:-6] + ".zip" if path_zip is None else path_zip)
+    path_zip = Path(path_zip)
     if not path_zip.endswith(".zip"):
         raise ValueError(f"Destination must have a `.zip` extension. Got {path_zip}")
 

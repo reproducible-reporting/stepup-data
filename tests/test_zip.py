@@ -5,8 +5,10 @@
 import contextlib
 import zipfile
 
+import pytest
+
 from stepup.data.make_inventory import write_inventory
-from stepup.data.zip_inventory import zip_inventory
+from stepup.data.zip_inventory import main, zip_inventory
 
 
 def test_simple_chdir(path_tmp):
@@ -34,7 +36,7 @@ def test_amend(path_tmp, monkeypatch):
     write_inventory(
         path_tmp / "inventory.jsonl", [path_tmp / "a.txt", path_tmp / "sub/b.txt"], do_amend=False
     )
-    zip_inventory(path_tmp / "inventory.jsonl")
+    zip_inventory(path_tmp / "inventory.jsonl", path_tmp / "inventory.zip")
     assert calls == [[path_tmp / "a.txt", path_tmp / "sub/b.txt"]]
 
 
@@ -44,8 +46,56 @@ def test_simple(path_tmp):
     with open(path_tmp / "b.txt", "w", encoding="utf-8", newline="\n") as fh:
         fh.write("Bbb")
     write_inventory(path_tmp / "inventory.jsonl", [path_tmp / "a.txt", path_tmp / "b.txt"])
-    zip_inventory(path_tmp / "inventory.jsonl")
+    zip_inventory(path_tmp / "inventory.jsonl", path_tmp / "inventory.zip")
     with zipfile.ZipFile(path_tmp / "inventory.zip", "r") as fz:
         assert fz.namelist() == ["a.txt", "b.txt"]
         assert fz.read("a.txt") == b"Aaa"
         assert fz.read("b.txt") == b"Bbb"
+
+
+@pytest.mark.parametrize(
+    ("dest", "path_zip"),
+    [
+        (None, "sub/inventory.zip"),
+        ("./", "inventory.zip"),
+        ("archive/", "archive/inventory.zip"),
+        ("archive/upload.zip", "archive/upload.zip"),
+    ],
+)
+def test_main_dest(path_tmp, dest: str | None, path_zip: str):
+    with contextlib.chdir(path_tmp):
+        (path_tmp / "sub").mkdir()
+        (path_tmp / "archive").mkdir()
+        with open("sub/a.txt", "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("Aaa")
+        write_inventory("sub/inventory.jsonl", ["sub/a.txt"])
+        main(["sub/inventory.jsonl"] + ([] if dest is None else [dest]))
+        with zipfile.ZipFile(path_zip, "r") as fz:
+            assert fz.namelist() == ["a.txt"]
+
+
+@pytest.mark.parametrize(
+    ("dest", "message"),
+    [
+        ("archive", "archive is a directory. Use archive/ to write archive/inventory.zip"),
+        (".", ". is a directory. Use ./ to write inventory.zip"),
+        ("missing/", "The directory of the ZIP file does not exist: missing"),
+        ("upload.tar", "does not have extension '.zip'"),
+    ],
+)
+def test_main_dest_error(path_tmp, capsys, dest: str, message: str):
+    with contextlib.chdir(path_tmp):
+        (path_tmp / "archive").mkdir()
+        with open("a.txt", "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("Aaa")
+        write_inventory("inventory.jsonl", ["a.txt"])
+        with pytest.raises(SystemExit):
+            main(["inventory.jsonl", dest])
+        assert message in capsys.readouterr().err
+        assert not (path_tmp / "inventory.zip").exists()
+
+
+def test_main_inventory_suffix(path_tmp, capsys):
+    with contextlib.chdir(path_tmp), pytest.raises(SystemExit):
+        main(["inventory.json"])
+    assert "must have a `.jsonl` extension" in capsys.readouterr().err

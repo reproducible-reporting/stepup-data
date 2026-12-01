@@ -53,6 +53,14 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
 - The function `check_inventory()` in `stepup.data.check_inventory`
   raises a `ValueError` when the inventory does not have the suffix `.jsonl`.
   Before, only the command `sd-check-inventory` checked this.
+- The optional second argument of `sd-zip-inventory` is now called `DEST`
+  and may also be a directory with a trailing slash,
+  as for [`zip_inventory()`][stepup.data.api.zip_inventory].
+  The command stops with an error when `DEST` is an existing directory without a trailing slash,
+  or when the directory of the ZIP file does not exist.
+- The parameter `path_zip` of the function `zip_inventory()` in `stepup.data.zip_inventory`
+  is now required.
+  The command `sd-zip-inventory` derives the ZIP file when its destination is omitted.
 
 ## [4.3.0a0][] - 2026-11-25 {: #v4.3.0a0 }
 

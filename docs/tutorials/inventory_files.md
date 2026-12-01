@@ -292,7 +292,19 @@ Given an `inventory.jsonl` file, the corresponding ZIP file is created with:
 sd-zip-inventory inventory.jsonl
 ```
 
-This is a command-line wrapper around the `zip_inventory` function discussed below.
+This writes `inventory.zip` next to the inventory.
+An optional second argument is the destination,
+with the same meaning as for the `zip_inventory` function discussed below:
+
+```bash
+sd-zip-inventory inventory.jsonl archive/  # writes archive/inventory.zip
+sd-zip-inventory inventory.jsonl dataset.zip  # writes dataset.zip
+```
+
+A directory needs a trailing slash, also when it exists,
+so that the meaning of the command does not depend on what is on disk.
+The command stops with a hint when the slash is missing,
+and when the directory does not exist.
 
 ### StepUp Data Function `zip_inventory`
 
