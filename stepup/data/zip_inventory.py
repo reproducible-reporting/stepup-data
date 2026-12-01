@@ -54,7 +54,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         The arguments, with the ZIP file derived from `dest` in `path_zip`.
     """
     parser = argparse.ArgumentParser(
-        prog="sd-zip-inventory", description="Create a reproducible ZIP file."
+        prog="sd-zip-inventory",
+        description="Create a reproducible ZIP file with all files listed in an inventory, "
+        "after checking them.",
     )
     parser.add_argument(
         "inventory",

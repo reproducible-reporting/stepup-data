@@ -1535,7 +1535,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     """Parse and check the command-line arguments of `sd-sync-zenodo`."""
     parser = argparse.ArgumentParser(
         prog="sd-sync-zenodo",
-        description="Synchronize a draft dataset on Zenodo with your local files.",
+        description="Synchronize a draft dataset on Zenodo with local files and metadata.",
     )
     parser.add_argument(
         "config",

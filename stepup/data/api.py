@@ -155,7 +155,7 @@ def zip_inventory(
     resources: dict[str, int] | str | None = None,
     duration: float | None = None,
 ) -> StepInfo:
-    """Create a ZIP file with all files listed in an inventory, after checking them.
+    """Create a reproducible ZIP file with all files listed in an inventory, after checking them.
 
     Parameters
     ----------
@@ -282,7 +282,7 @@ def sync_zenodo(
     resources: dict[str, int] | str | None = None,
     duration: float | None = None,
 ) -> StepInfo:
-    """Synchronize data with a draft dataset on Zenodo.
+    """Synchronize a draft dataset on Zenodo with local files and metadata.
 
     The step runs at every start of StepUp, after every change of its inputs,
     and in watch mode after the `R` key or `stepup rebuild --recheck`,

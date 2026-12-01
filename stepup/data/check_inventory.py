@@ -26,7 +26,8 @@ def main(argv: Sequence[str] | None = None) -> None:
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     """Parse and check the command-line arguments of `sd-check-inventory`."""
     parser = argparse.ArgumentParser(
-        prog="sd-check-inventory", description="Check the files listed in an inventory."
+        prog="sd-check-inventory",
+        description="Check that the files listed in an inventory match their records.",
     )
     parser.add_argument(
         "inventory",
