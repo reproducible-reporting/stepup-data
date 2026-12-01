@@ -74,10 +74,10 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
   instead of defining a step that fails.
   `sd-sync-zenodo` reports the same cases as a usage error.
   Before, it did not check the suffix of the inventory.
-- The optional second argument of `sd-zip-inventory` is now called `DEST`
+- The optional second argument of `sd-zip-inventory` is now called `dest`
   and may also be a directory with a trailing slash,
   as for [`zip_inventory()`][stepup.data.api.zip_inventory].
-  The command stops with an error when `DEST` is an existing directory without a trailing slash,
+  The command stops with an error when `dest` is an existing directory without a trailing slash,
   or when the directory of the ZIP file does not exist.
 - The parameter `path_zip` of the function `zip_inventory()` in `stepup.data.zip_inventory`
   is now required.

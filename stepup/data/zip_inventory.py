@@ -50,7 +50,6 @@ def main(argv: Sequence[str] | None = None):
     )
     parser.add_argument(
         "dest",
-        metavar="DEST",
         nargs="?",
         help="Output destination: omitted, a directory (with a trailing slash) or a file. "
         "When omitted, the ZIP file is written next to the inventory, with suffix .zip. "
