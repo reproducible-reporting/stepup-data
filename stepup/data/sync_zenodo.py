@@ -1555,6 +1555,14 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "The first file is shown in the preview on Zenodo.",
     )
     parser.add_argument(
+        "--no-check-md5",
+        default=False,
+        action="store_true",
+        help="Trust the MD5 checksums in the inventory without computing them again. "
+        "Use this when the inventory is known to be up to date, "
+        "e.g. when StepUp builds it.",
+    )
+    parser.add_argument(
         "-v",
         "--verbose",
         default=False,
@@ -1567,14 +1575,6 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Validate the configuration, print the metadata that would be sent to Zenodo "
         "and exit without contacting Zenodo.",
-    )
-    parser.add_argument(
-        "--no-check-md5",
-        default=False,
-        action="store_true",
-        help="Trust the MD5 checksums in the inventory without computing them again. "
-        "Use this when the inventory is known to be up to date, "
-        "e.g. when StepUp builds it.",
     )
     args = parser.parse_args(argv)
     try:

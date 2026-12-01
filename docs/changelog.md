@@ -118,6 +118,8 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
   when a pattern matches no files, when the inventory would list itself
   or when a selected file is a directory.
   Status 2 is kept for invalid command-line arguments.
+- `sd-sync-zenodo --help` lists `--no-check-md5` before `--verbose` and `--dry-run`,
+  in the order of the arguments of [`sync_zenodo()`][stepup.data.api.sync_zenodo].
 
 ### Fixed
 
