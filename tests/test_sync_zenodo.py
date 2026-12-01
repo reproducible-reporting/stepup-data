@@ -594,6 +594,37 @@ def test_parse_args_all():
     assert args.no_check_md5 is True
 
 
+@pytest.mark.parametrize(
+    ("argv", "message"),
+    [
+        (
+            ["sync_zenodo.ini", "d.md", "i.jsonl"],
+            "Cannot derive the format of the config file sync_zenodo.ini from its suffix. "
+            "The supported suffixes are .json, .toml, .yaml, .yml.",
+        ),
+        (["sub/.zenodo.json", "d.md", "i.jsonl"], "GitHub release"),
+        (["sync_zenodo.yaml", "notes.txt", "i.jsonl"], "Markdown (.md) or HTML (.html)"),
+        (["sync_zenodo.yaml", "d.md", "i.json"], "must have a `.jsonl` extension"),
+    ],
+)
+def test_parse_args_suffix(capsys, argv, message):
+    """A path with an unsupported suffix is a usage error, reported before any file is read."""
+    with pytest.raises(SystemExit) as exc_info:
+        _parse_args(argv)
+    assert exc_info.value.code == 2
+    captured = capsys.readouterr()
+    assert captured.err.startswith("usage: sd-sync-zenodo")
+    assert message in captured.err
+    assert "Traceback" not in captured.err
+
+
+def test_parse_args_suffix_case():
+    """The suffixes of the configuration and the description are not case-sensitive."""
+    args = _parse_args(["SYNC_ZENODO.YML", "README.MD", "zenodo_inventory.jsonl"])
+    assert args.config == "SYNC_ZENODO.YML"
+    assert args.description == "README.MD"
+
+
 CONFIG_YAML = """\
 path_record_id: .zenodo-record-id.txt
 endpoint: https://zenodo.org/api
@@ -710,8 +741,9 @@ def test_config_formats_equivalent(tmp_path):
     ]
 
 
-def test_config_yml_suffix(tmp_path):
-    config = _write_config(tmp_path, "sync_zenodo.yml", CONFIG_YAML)
+@pytest.mark.parametrize("name", ["sync_zenodo.yml", "sync_zenodo.YAML"])
+def test_config_yml_suffix(tmp_path, name):
+    config = _write_config(tmp_path, name, CONFIG_YAML)
     assert config.endpoint == "https://zenodo.org/api"
 
 
@@ -724,23 +756,6 @@ def test_config_toml_unquoted_date(tmp_path):
         _make_converter().structure(_load_config_data(path), Config)
     messages = cattrs.transform_error(exc_info.value, format_exception=_format_error)
     assert any("Enclose the value in quotes" in message for message in messages)
-
-
-def test_load_config_data_unknown_suffix(tmp_path):
-    path = tmp_path / "sync_zenodo.ini"
-    path.write_text("[metadata]\n", encoding="utf-8", newline="\n")
-    with pytest.raises(ZenodoError) as exc_info:
-        _load_config_data(path)
-    assert "suffix" in str(exc_info.value)
-    assert ".toml" in str(exc_info.value)
-
-
-def test_load_config_data_legacy_zenodo_json(tmp_path):
-    path = tmp_path / ".zenodo.json"
-    path.write_text('{"title": "A title"}\n', encoding="utf-8", newline="\n")
-    with pytest.raises(ZenodoError) as exc_info:
-        _load_config_data(path)
-    assert "GitHub release" in str(exc_info.value)
 
 
 def test_load_config_data_not_a_mapping(tmp_path):
@@ -1027,7 +1042,6 @@ def test_main_invalid_config(tmp_path, monkeypatch, capsys):
     ("description", "expected"),
     [
         ("missing.md", "Description file missing.md does not exist"),
-        ("notes.txt", "must be a Markdown (.md) or HTML (.html) file"),
     ],
 )
 def test_main_user_error(tmp_path, monkeypatch, capsys, description, expected):
@@ -2558,13 +2572,16 @@ OLD_DESCRIPTION_OPTION = "--description=zenodo_description.md"
         (["README.txt"], "the following arguments are required: inventory"),
         (["README.txt", OLD_DESCRIPTION_OPTION], "the following arguments are required: inventory"),
         (["README.txt", "data.json", OLD_DESCRIPTION_OPTION], "unrecognized arguments"),
+        (["README.txt", "data.json"], "must be a Markdown (.md) or HTML (.html) file"),
+        (["README.md", "data.json"], "The inventory file must have a `.jsonl` extension"),
     ],
 )
 @pytest.mark.usefixtures("project")
 def test_old_command_line_argparse(monkeypatch, capsys, args, expected):
     """The command line of StepUp RepRep 4.1, `srr-sync-zenodo CONFIG PATHS...`, is refused.
 
-    Most variants are refused by `argparse`, before Zenodo is contacted.
+    All variants are refused by `argparse`, before any file is read and before Zenodo is contacted.
+    With two files, these are read as the description and the inventory.
     """
     Path("data.json").write_text('{"temperature": 300}\n', encoding="utf-8")
     Path(".zenodo-record-id.txt").write_text("7\n", encoding="utf-8")
@@ -2573,32 +2590,6 @@ def test_old_command_line_argparse(monkeypatch, capsys, args, expected):
         main(["sync_zenodo.yaml", *args])
     assert exc_info.value.code == 2
     assert expected in capsys.readouterr().err
-    assert endpoints == []
-
-
-@pytest.mark.parametrize(
-    ("paths", "expected"),
-    [
-        (["README.txt", "data.json"], "must be a Markdown (.md) or HTML (.html) file"),
-        (["README.md", "data.json"], "The file data.json is not an inventory written by"),
-    ],
-)
-@pytest.mark.usefixtures("project")
-def test_old_command_line_two_files(monkeypatch, capsys, paths, expected):
-    """The command line of StepUp RepRep 4.1 with two files reads them as description and inventory.
-
-    Neither is accepted, which is found before Zenodo is contacted.
-    """
-    Path("README.md").write_text("A *dataset*.\n", encoding="utf-8")
-    Path("data.json").write_text('{"temperature": 300}\n', encoding="utf-8")
-    Path(".zenodo-record-id.txt").write_text("7\n", encoding="utf-8")
-    endpoints = _use_fake_zenodo(monkeypatch, _FakeZenodo())
-    assert main(["sync_zenodo.yaml", *paths]) == 1
-    err = capsys.readouterr().err
-    assert expected in err
-    # The message must not suggest writing an inventory over the data file.
-    assert "Write it again" not in err
-    assert "Traceback" not in err
     assert endpoints == []
 
 

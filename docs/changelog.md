@@ -67,6 +67,13 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
   For `sd-make-inventory`, these are an inventory without the suffix `.jsonl`,
   a pattern without wildcards or without matches,
   a directory among the selected files, and an inventory that lists itself.
+- [`sync_zenodo()`][stepup.data.api.sync_zenodo] raises a `PathError`
+  for a configuration file with an unsupported suffix or named `.zenodo.json`,
+  for a description without the suffix `.md` or `.html`,
+  and for an inventory without the suffix `.jsonl`,
+  instead of defining a step that fails.
+  `sd-sync-zenodo` reports the same cases as a usage error.
+  Before, it did not check the suffix of the inventory.
 - The optional second argument of `sd-zip-inventory` is now called `DEST`
   and may also be a directory with a trailing slash,
   as for [`zip_inventory()`][stepup.data.api.zip_inventory].

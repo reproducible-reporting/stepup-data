@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 """Unit tests for stepup.data.api."""
 
+import subprocess
+import sys
 from typing import Any
 
 import pytest
@@ -304,3 +306,58 @@ def test_sync_zenodo_inventory_required(run_calls: list[RunCall]):
     with pytest.raises(TypeError):
         sync_zenodo("sync_zenodo.yaml", "zenodo_description.md")
     assert run_calls == []
+
+
+@pytest.mark.parametrize(
+    ("paths", "message"),
+    [
+        (("sync_zenodo.ini", "d.md", "i.jsonl"), r"config file sync_zenodo\.ini.*\.toml"),
+        (("sub/.zenodo.json", "d.md", "i.jsonl"), "GitHub release"),
+        (("sync_zenodo.yaml", "notes.txt", "i.jsonl"), r"Markdown \(\.md\) or HTML \(\.html\)"),
+        (("sync_zenodo.yaml", "d.md", "i.json"), r"\.jsonl"),
+    ],
+)
+def test_sync_zenodo_suffix(run_calls: list[RunCall], paths: tuple[str, str, str], message: str):
+    with pytest.raises(PathError, match=message):
+        sync_zenodo(*paths)
+    assert run_calls == []
+
+
+def test_sync_zenodo_suffix_case(run_calls: list[RunCall]):
+    """The suffixes of the configuration and the description are not case-sensitive."""
+    sync_zenodo("SYNC_ZENODO.YML", "README.MD", "zenodo_inventory.jsonl")
+    assert [call.command for call in run_calls] == [
+        "sd-sync-zenodo SYNC_ZENODO.YML README.MD zenodo_inventory.jsonl --no-check-md5",
+    ]
+
+
+def test_sync_zenodo_env_vars(run_calls: list[RunCall], amend_calls, monkeypatch):
+    """The variables are substituted before the suffixes are checked."""
+    monkeypatch.setenv("CONFIG", "sub/sync_zenodo.yaml")
+    monkeypatch.setenv("DESCRIPTION", "sub/zenodo_description.md")
+    monkeypatch.setenv("INV", "sub/zenodo_inventory.jsonl")
+    sync_zenodo("${CONFIG}", "${DESCRIPTION}", "${INV}")
+    assert run_calls == [
+        RunCall(
+            "sd-sync-zenodo sub/sync_zenodo.yaml sub/zenodo_description.md "
+            "sub/zenodo_inventory.jsonl --no-check-md5",
+            {
+                "inp": [
+                    "sub/sync_zenodo.yaml",
+                    "sub/zenodo_description.md",
+                    "sub/zenodo_inventory.jsonl",
+                ],
+                "recheck": True,
+                "resources": None,
+                "duration": None,
+            },
+        ),
+    ]
+    assert amend_calls == [{"env": {"CONFIG", "DESCRIPTION", "INV"}}]
+
+
+def test_import_without_zenodo_dependencies():
+    """A plan that imports the API does not load the libraries needed to contact Zenodo."""
+    modules = ["stepup.data.sync_zenodo", "idutils", "markdown_it", "requests", "rich", "yaml"]
+    code = f"import sys, stepup.data.api; sys.exit(any(m in sys.modules for m in {modules!r}))"
+    subprocess.run([sys.executable, "-c", code], check=True)

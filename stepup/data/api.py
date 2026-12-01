@@ -12,6 +12,7 @@ from stepup.core.stepinfo import StepInfo
 
 from .inventory import DEFAULT_HASH_ALGO, HASH_ALGOS, check_inventory_suffix
 from .make_inventory import NO_HASH
+from .zenodo_paths import check_sync_zenodo_paths
 
 __all__ = ("make_inventory", "sync_zenodo", "zip_inventory")
 
@@ -235,13 +236,14 @@ def sync_zenodo(
     Parameters
     ----------
     path_config
-        The configuration file for the Zenodo upload, in YAML, JSON or TOML format.
+        The configuration file for the Zenodo upload, in YAML, JSON or TOML format,
+        which is selected by the suffix `.yaml`, `.yml`, `.json` or `.toml`.
     path_description
         A Markdown (`.md`) or HTML (`.html`) file with the description of the dataset.
         Markdown is converted to HTML before it is sent to Zenodo.
     path_inventory
-        The inventory of the files to upload, usually written by `make_inventory()`
-        with the default hash algorithm, MD5.
+        The inventory of the files to upload, with suffix `.jsonl`,
+        usually written by `make_inventory()` with the default hash algorithm, MD5.
         The paths in the inventory are relative to its parent directory.
         Zenodo does not support directory layouts or symbolic links,
         so all files must be regular files with different names.
@@ -267,6 +269,14 @@ def sync_zenodo(
     step_info
         Holds relevant information of the step, useful for defining follow-up steps.
 
+    Raises
+    ------
+    PathError
+        When `path_config` is named `.zenodo.json` or has an unsupported suffix,
+        when `path_description` has a suffix other than `.md` or `.html`,
+        or when `path_inventory` does not have the suffix `.jsonl`.
+        The suffixes of `path_config` and `path_description` are not case-sensitive.
+
     Notes
     -----
     Environment variables in the three paths are substituted immediately,
@@ -274,6 +284,11 @@ def sync_zenodo(
     These substitutions are based on the state of `os.environ` in the calling script,
     at the time this function is called, not when the step is executed.
     """
+    with subs_env_vars() as subs_env:
+        path_config = subs_env(path_config)
+        path_description = subs_env(path_description)
+        path_inventory = subs_env(path_inventory)
+    check_sync_zenodo_paths(path_config, path_description, path_inventory)
     parts = [
         "sd-sync-zenodo",
         shq(path_config),

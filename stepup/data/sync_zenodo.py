@@ -66,6 +66,7 @@ from stepup.core.exceptions import PathError
 from stepup.core.path import Path
 from stepup.core.utils import open_regular_file
 from stepup.data.inventory import LinkRecord, open_inventory
+from stepup.data.zenodo_paths import CONFIG_FORMATS, check_sync_zenodo_paths
 
 __all__ = ("main",)
 
@@ -1531,14 +1532,15 @@ def _check_local_md5(files: Sequence[UploadFile], path_inventory: str):
 
 
 def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    """Parse command-line arguments."""
+    """Parse command-line arguments and check the suffixes of the paths."""
     parser = argparse.ArgumentParser(
         prog="sd-sync-zenodo",
         description="Synchronize a draft dataset on Zenodo with your local files.",
     )
     parser.add_argument(
         "config",
-        help=f"Configuration file. The format is selected by its suffix: {_format_suffixes()}.",
+        help="Configuration file. "
+        f"The format is selected by its suffix: {', '.join(CONFIG_FORMATS)}.",
     )
     parser.add_argument(
         "description",
@@ -1547,7 +1549,7 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "inventory",
-        help="The inventory written by sd-make-inventory, "
+        help="The inventory with suffix .jsonl, written by sd-make-inventory, "
         "which lists the files to upload to Zenodo, with their MD5 checksums. "
         "The first file is shown in the preview on Zenodo.",
     )
@@ -1573,7 +1575,12 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "Use this when the inventory is known to be up to date, "
         "e.g. when StepUp builds it.",
     )
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    try:
+        check_sync_zenodo_paths(args.config, args.description, args.inventory)
+    except PathError as exc:
+        parser.error(str(exc))
+    return args
 
 
 def _load_yaml(path: Path) -> Any:
@@ -1594,21 +1601,8 @@ def _load_toml(path: Path) -> Any:
         return tomllib.load(fh)
 
 
-CONFIG_LOADERS = {
-    ".yaml": _load_yaml,
-    ".yml": _load_yaml,
-    ".json": _load_json,
-    ".toml": _load_toml,
-}
-"""The parser to use for each config file suffix."""
-
-LEGACY_ZENODO_JSON = ".zenodo.json"
-"""The metadata file that Zenodo reads when it archives a GitHub release."""
-
-
-def _format_suffixes() -> str:
-    """Join the supported config file suffixes into a comma-separated list."""
-    return ", ".join(sorted(CONFIG_LOADERS))
+CONFIG_LOADERS = {"JSON": _load_json, "TOML": _load_toml, "YAML": _load_yaml}
+"""The parser of each format in `CONFIG_FORMATS`."""
 
 
 def _load_config_data(path: str | Path) -> dict[str, Any]:
@@ -1617,7 +1611,7 @@ def _load_config_data(path: str | Path) -> dict[str, Any]:
     Parameters
     ----------
     path
-        The config file to read.
+        The config file to read, which must pass `check_sync_zenodo_paths()`.
 
     Returns
     -------
@@ -1625,20 +1619,7 @@ def _load_config_data(path: str | Path) -> dict[str, Any]:
         The mapping parsed from the file, not structured into a `Config` yet.
     """
     path = Path(path)
-    if path.name == LEGACY_ZENODO_JSON:
-        raise ZenodoError(
-            f"{path} is not a sd-sync-zenodo configuration file. "
-            f"A file named {LEGACY_ZENODO_JSON} holds the metadata that Zenodo reads "
-            "when it archives a GitHub release, which follows a different schema. "
-            "It is documented in the GitHub integration section of "
-            "https://developers.zenodo.org/#github"
-        )
-    loader = CONFIG_LOADERS.get(path.suffix.lower())
-    if loader is None:
-        raise ZenodoError(
-            f"Cannot derive the format of the config file {path} from its suffix. "
-            f"The supported suffixes are {_format_suffixes()}."
-        )
+    loader = CONFIG_LOADERS[CONFIG_FORMATS[path.suffix.lower()]]
     try:
         data = loader(path)
     except (OSError, ValueError, yaml.YAMLError) as exc:
@@ -1845,16 +1826,16 @@ MIN_DESCRIPTION_LEN = 3
 
 
 def _load_description(path: str | Path) -> str:
-    """Load the description from a Markdown or HTML file, and return it as HTML."""
+    """Load the description from a Markdown or HTML file, and return it as HTML.
+
+    The path must pass `check_sync_zenodo_paths()`.
+    """
     path = Path(path)
-    suffix = path.suffix.lower()
-    if suffix not in (".md", ".html"):
-        raise ZenodoError("The description file must be a Markdown (.md) or HTML (.html) file.")
     if not path.is_file():
         raise ZenodoError(f"Description file {path} does not exist.")
     with open(path, encoding="utf-8") as fh:
         description = fh.read()
-    if suffix == ".md":
+    if path.suffix.lower() == ".md":
         description = MarkdownIt().render(description)
     if len(description) < MIN_DESCRIPTION_LEN:
         raise ZenodoError(
