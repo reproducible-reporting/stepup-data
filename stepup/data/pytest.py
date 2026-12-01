@@ -46,7 +46,7 @@ OUTPUT_RULES = (INVENTORY_OUTPUT, *CORE_OUTPUT_RULES)
 async def run_example(
     srcdir: Path,
     tmpdir: Path,
-    overwrite_expected: bool = False,
+    overwrite_expected: bool | None = None,
     *,
     rules: Sequence[OutputRule] = OUTPUT_RULES,
 ):

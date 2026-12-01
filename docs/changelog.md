@@ -61,6 +61,9 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
 - The parameter `path_zip` of the function `zip_inventory()` in `stepup.data.zip_inventory`
   is now required.
   The command `sd-zip-inventory` derives the ZIP file when its destination is omitted.
+- The argument `overwrite_expected` of `run_example()` in `stepup.data.pytest`
+  defaults to `None`, which follows the environment variable `STEPUP_OVERWRITE_EXPECTED`,
+  as in `run_example()` of StepUp Core.
 
 ## [4.3.0a0][] - 2026-11-25 {: #v4.3.0a0 }
 
