@@ -107,7 +107,7 @@ def zip_inventory(path_inventory: StrPath, path_zip: StrPath | None = None):
                 dst = path_tmp / "todo"
                 dst.remove_p()
                 src.copy(dst, follow_symlinks=False)
-                new = compute_record(dst, path_tmp, header.hash_algorithm, header.mode)
+                new = compute_record(dst, path_tmp, header.hash_algo, header.mode)
                 check_record(new, ref)
                 if isinstance(ref, LinkRecord):
                     zipinfo = zipfile.ZipInfo(ref.path)

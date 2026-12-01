@@ -12,7 +12,7 @@ stepup join
 # Wait for background processes, if any.
 wait
 
-grep -F "Glob pattern (out/*.txt) registered by step (sd-make-inventory --include 'out/*.txt' -o inventory.jsonl) matches (out/a.txt), which step (echo a > out/a.txt) builds." .stepup/fail.log
+grep -F "Glob pattern (out/*.txt) registered by step (sd-make-inventory inventory.jsonl --include 'out/*.txt') matches (out/a.txt), which step (echo a > out/a.txt) builds." .stepup/fail.log
 
 # Check files that are expected to be present and/or missing.
 [[ -f plan.py ]] || exit 1

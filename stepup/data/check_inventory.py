@@ -22,8 +22,6 @@ def main(argv: Sequence[str] | None = None):
         "inventory", help="An inventory file with suffix .jsonl, written by sd-make-inventory."
     )
     args = parser.parse_args(argv)
-    if not args.inventory.endswith(".jsonl"):
-        parser.error("The inventory file must end with .jsonl")
     check_inventory(args.inventory)
 
 
@@ -33,20 +31,23 @@ def check_inventory(path_inventory: StrPath):
     Parameters
     ----------
     path_inventory
-        The inventory file.
+        The inventory file, with suffix `.jsonl`.
         The paths of its records are relative to its parent directory.
 
     Raises
     ------
     ValueError
-        When the inventory cannot be read or when a file differs from its record.
+        When `path_inventory` does not have the suffix `.jsonl`,
+        when the inventory cannot be read or when a file differs from its record.
     """
     path_inventory = Path(path_inventory)
+    if not path_inventory.endswith(".jsonl"):
+        raise ValueError(f"The inventory file must have a `.jsonl` extension. Got {path_inventory}")
     root = path_inventory.parent
     with open_inventory(path_inventory) as reader:
         header = reader.header
         for ref in reader:
-            new = compute_record(root / ref.path, root, header.hash_algorithm, header.mode)
+            new = compute_record(root / ref.path, root, header.hash_algo, header.mode)
             check_record(new, ref)
 
 

@@ -15,7 +15,7 @@ step:./plan.py
               source   file:plan.py
              product   st:data/
              product   step:echo a > out/a.txt
-             product   step:sd-make-inventory out/a.txt --include out/run.log --include 'data/*.txt' --exclude '**/*.log' -o inventory.jsonl
+             product   step:sd-make-inventory inventory.jsonl --path out/a.txt --include out/run.log --include 'data/*.txt' --exclude '**/*.log'
              product   step:sleep 1; echo log > out/run.log
 
 st:data/
@@ -34,7 +34,7 @@ file:out/a.txt
                state = BUILT
              creator   step:echo a > out/a.txt
               source   step:echo a > out/a.txt
-                sink   step:sd-make-inventory out/a.txt --include out/run.log --include 'data/*.txt' --exclude '**/*.log' -o inventory.jsonl
+                sink   step:sd-make-inventory inventory.jsonl --path out/a.txt --include out/run.log --include 'data/*.txt' --exclude '**/*.log'
 
 step:sleep 1; echo log > out/run.log
                state = SUCCEEDED
@@ -47,9 +47,9 @@ file:out/run.log
                state = BUILT
              creator   step:sleep 1; echo log > out/run.log
               source   step:sleep 1; echo log > out/run.log
-                sink   step:sd-make-inventory out/a.txt --include out/run.log --include 'data/*.txt' --exclude '**/*.log' -o inventory.jsonl
+                sink   step:sd-make-inventory inventory.jsonl --path out/a.txt --include out/run.log --include 'data/*.txt' --exclude '**/*.log'
 
-step:sd-make-inventory out/a.txt --include out/run.log --include 'data/*.txt' --exclude '**/*.log' -o inventory.jsonl
+step:sd-make-inventory inventory.jsonl --path out/a.txt --include out/run.log --include 'data/*.txt' --exclude '**/*.log'
                state = SUCCEEDED
                 need = DEFAULT
                nglob = data/*.txt
@@ -63,15 +63,15 @@ step:sd-make-inventory out/a.txt --include out/run.log --include 'data/*.txt' --
 
 file:inventory.jsonl
                state = BUILT
-             creator   step:sd-make-inventory out/a.txt --include out/run.log --include 'data/*.txt' --exclude '**/*.log' -o inventory.jsonl
-              source   step:sd-make-inventory out/a.txt --include out/run.log --include 'data/*.txt' --exclude '**/*.log' -o inventory.jsonl
+             creator   step:sd-make-inventory inventory.jsonl --path out/a.txt --include out/run.log --include 'data/*.txt' --exclude '**/*.log'
+              source   step:sd-make-inventory inventory.jsonl --path out/a.txt --include out/run.log --include 'data/*.txt' --exclude '**/*.log'
 
 file:data/one.txt
                state = CONFIRMED
              creator   st:data/
-                sink   step:sd-make-inventory out/a.txt --include out/run.log --include 'data/*.txt' --exclude '**/*.log' -o inventory.jsonl
+                sink   step:sd-make-inventory inventory.jsonl --path out/a.txt --include out/run.log --include 'data/*.txt' --exclude '**/*.log'
 
 file:data/two.txt
                state = CONFIRMED
              creator   st:data/
-                sink   step:sd-make-inventory out/a.txt --include out/run.log --include 'data/*.txt' --exclude '**/*.log' -o inventory.jsonl
+                sink   step:sd-make-inventory inventory.jsonl --path out/a.txt --include out/run.log --include 'data/*.txt' --exclude '**/*.log'

@@ -14,7 +14,7 @@ step:./plan.py
              creator   root:
               source   file:plan.py
              product   step:echo a > out/a.txt
-             product   step:sd-make-inventory --include 'out/*.txt' -o inventory.jsonl
+             product   step:sd-make-inventory inventory.jsonl --include 'out/*.txt'
 
 step:echo a > out/a.txt
                state = SUCCEEDED
@@ -28,7 +28,7 @@ file:out/a.txt
              creator   step:echo a > out/a.txt
               source   step:echo a > out/a.txt
 
-step:sd-make-inventory --include 'out/*.txt' -o inventory.jsonl
+step:sd-make-inventory inventory.jsonl --include 'out/*.txt'
                state = FAILED
                 need = DEFAULT
              creator   step:./plan.py
@@ -37,5 +37,5 @@ step:sd-make-inventory --include 'out/*.txt' -o inventory.jsonl
 
 file:inventory.jsonl
                state = PLANNED
-             creator   step:sd-make-inventory --include 'out/*.txt' -o inventory.jsonl
-              source   step:sd-make-inventory --include 'out/*.txt' -o inventory.jsonl
+             creator   step:sd-make-inventory inventory.jsonl --include 'out/*.txt'
+              source   step:sd-make-inventory inventory.jsonl --include 'out/*.txt'

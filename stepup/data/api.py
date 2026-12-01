@@ -9,6 +9,7 @@ from stepup.core.nglob import has_any_wildcards
 from stepup.core.path import StrPath, coerce_paths, coerce_str, make_path_out
 from stepup.core.stepinfo import StepInfo
 
+from .inventory import DEFAULT_HASH_ALGO, HASH_ALGOS
 from .make_inventory import NO_HASH
 
 __all__ = ("make_inventory", "sync_zenodo", "zip_inventory")
@@ -22,7 +23,7 @@ def make_inventory(
     include_info_inp: StrPath | Collection[StrPath] = (),
     include_info_out: StrPath | Collection[StrPath] = (),
     exclude: str | Collection[str] = (),
-    hash_algorithm: str | None = "md5",
+    hash_algo: str | None = DEFAULT_HASH_ALGO,
     mode: bool = False,
     optional: bool = False,
     resources: dict[str, int] | str | None = None,
@@ -55,7 +56,7 @@ def make_inventory(
     exclude
         Patterns or literal paths of files to leave out,
         matched against the names of the files selected by the other arguments.
-    hash_algorithm
+    hash_algo
         The name of the `hashlib` algorithm for the digests of the files.
         The default, `md5`, is the one that Zenodo reports.
         Use `sha256` when deliberate tampering with the files must be detected.
@@ -80,9 +81,21 @@ def make_inventory(
     -------
     step_info
         Holds relevant information of the step, useful for defining follow-up steps.
+
+    Raises
+    ------
+    ValueError
+        When `dest` does not have the suffix `.jsonl`,
+        when `hash_algo` is neither `None` nor the name of a supported hash algorithm,
+        or when none of `paths`, `include`, `include_info_inp` and `include_info_out`
+        selects anything.
     """
     if not coerce_str(dest).endswith(".jsonl"):
         raise ValueError(f"The inventory file must have a `.jsonl` extension. Got {dest}")
+    if not (hash_algo is None or hash_algo in HASH_ALGOS):
+        raise ValueError(
+            f"Unknown hash algorithm {hash_algo!r}. Use None or one of: {', '.join(HASH_ALGOS)}."
+        )
     paths_inp = coerce_paths(paths)
     include = [include] if isinstance(include, str) else list(include)
     include_info_inp = coerce_paths(include_info_inp)
@@ -90,18 +103,19 @@ def make_inventory(
     exclude = [exclude] if isinstance(exclude, str) else list(exclude)
     if not (paths_inp or include or include_info_inp or include_info_out):
         raise ValueError("At least one path, include entry or step info file must be given.")
-    parts = ["sd-make-inventory"]
+    parts = ["sd-make-inventory", shq(dest)]
     if len(paths_inp) > 0:
-        parts.append(shq(paths_inp))
+        parts.append(f"--path {shq(paths_inp)}")
     parts.extend(f"--include {shq(entry)}" for entry in include)
-    parts.extend(f"--include-info-inp {shq(path)}" for path in include_info_inp)
-    parts.extend(f"--include-info-out {shq(path)}" for path in include_info_out)
+    if len(include_info_inp) > 0:
+        parts.append(f"--include-info-inp {shq(include_info_inp)}")
+    if len(include_info_out) > 0:
+        parts.append(f"--include-info-out {shq(include_info_out)}")
     parts.extend(f"--exclude {shq(entry)}" for entry in exclude)
-    parts.append(f"-o {shq(dest)}")
-    if hash_algorithm is None:
-        parts.append(f"--hash {NO_HASH}")
-    elif hash_algorithm != "md5":
-        parts.append(f"--hash {shq(hash_algorithm)}")
+    if hash_algo is None:
+        parts.append(f"--hash-algo {NO_HASH}")
+    elif hash_algo != DEFAULT_HASH_ALGO:
+        parts.append(f"--hash-algo {shq(hash_algo)}")
     if mode:
         parts.append("--mode")
     # Literal includes and step info files are declared,

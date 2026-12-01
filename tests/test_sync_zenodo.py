@@ -2667,14 +2667,12 @@ def test_sequence_input_not_found(monkeypatch):
 @pytest.mark.usefixtures("project")
 def test_sequence_md5_required(monkeypatch, capsys, algorithm, found):
     """An inventory with other digests is refused, because Zenodo reports MD5 checksums."""
-    write_inventory(
-        "zenodo_inventory.jsonl", ["README.txt"], hash_algorithm=algorithm, do_amend=False
-    )
+    write_inventory("zenodo_inventory.jsonl", ["README.txt"], hash_algo=algorithm, do_amend=False)
     endpoints = _use_fake_zenodo(monkeypatch, _FakeZenodo())
     assert main([*SYNC_ARGS, "--dry-run"]) == 1
     err = capsys.readouterr().err
     assert f"has {found}," in err
-    assert "`sd-make-inventory --hash md5`" in err
+    assert "`sd-make-inventory --hash-algo md5`" in err
     assert endpoints == []
 
 

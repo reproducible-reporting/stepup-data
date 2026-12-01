@@ -62,7 +62,7 @@ async def run_example(
     workdir = Path(tmpdir) / "example"
     for path_inventory in sorted(workdir.glob("reproducibility_*inventory.jsonl")):
         with open_inventory(path_inventory) as reader:
-            if reader.header.hash_algorithm is None:
+            if reader.header.hash_algo is None:
                 raise AssertionError(f"The inventory {path_inventory} has no digests.")
             records = [record for record in reader if isinstance(record, FileRecord)]
         sizes = {record.size for record in records}

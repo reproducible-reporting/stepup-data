@@ -2,8 +2,8 @@
    PHASE │ build
    START │ ./plan.py
  SUCCESS │ ./plan.py
-   START │ sd-make-inventory data/fine.out data/sub/deeper/nested.out data/sub/works.out -o inventory.jsonl
- SUCCESS │ sd-make-inventory data/fine.out data/sub/deeper/nested.out data/sub/works.out -o inventory.jsonl
+   START │ sd-make-inventory inventory.jsonl --path data/fine.out data/sub/deeper/nested.out data/sub/works.out
+ SUCCESS │ sd-make-inventory inventory.jsonl --path data/fine.out data/sub/deeper/nested.out data/sub/works.out
    START │ sd-zip-inventory inventory.jsonl upload.zip
  SUCCESS │ sd-zip-inventory inventory.jsonl upload.zip
 DIRECTOR │ Ran 3 job(s).

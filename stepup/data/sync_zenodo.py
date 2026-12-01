@@ -1433,13 +1433,13 @@ def _load_files(path_inventory: str) -> list[UploadFile]:
     files = []
     try:
         with open_inventory(path_inventory) as reader:
-            algorithm = reader.header.hash_algorithm
+            algorithm = reader.header.hash_algo
             if algorithm != "md5":
                 found = "no digests" if algorithm is None else f"{algorithm} digests"
                 raise ZenodoError(
                     f"The inventory {path_inventory} has {found}, "
                     "while Zenodo reports MD5 checksums. "
-                    "Write it with `sd-make-inventory --hash md5`, which is the default."
+                    "Write it with `sd-make-inventory --hash-algo md5`, which is the default."
                 )
             for record in reader:
                 if isinstance(record, LinkRecord):

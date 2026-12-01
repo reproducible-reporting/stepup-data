@@ -61,8 +61,22 @@ make_inventory("inventory.jsonl", paths=["a.txt", "b.txt"])
 ```
 
 A call written for StepUp RepRep 4.2 always raises an error.
-The command `sd-make-inventory` keeps its interface,
-apart from the removal of `-i` described [below](#dropped).
+The argument `hash_algorithm` of StepUp RepRep 4.2 is renamed to `hash_algo`.
+
+The command changes in the same way:
+the inventory output file is its only positional argument,
+and the files to include are passed with the option `--path`.
+
+```bash
+# StepUp RepRep 4.2
+srr-make-inventory a.txt b.txt -o inventory.jsonl
+
+# StepUp Data
+sd-make-inventory inventory.jsonl --path a.txt b.txt
+```
+
+The option `--hash` is renamed to `--hash-algo`.
+The option `-i` is removed, as described [below](#dropped).
 
 ### `zip_inventory()`
 
@@ -128,7 +142,7 @@ See [Selecting Files](../tutorials/inventory_files.md#selecting-files) for the d
   and the options `--include-info-inp` and `--include-info-out` of `sd-make-inventory`,
   add the inputs or outputs listed in step info files,
   see [Files Listed in Step Info Files](../tutorials/inventory_files.md#files-listed-in-step-info-files).
-- `hash_algorithm=None` of `make_inventory()` and `--hash none` of `sd-make-inventory`
+- `hash_algo=None` of `make_inventory()` and `--hash-algo none` of `sd-make-inventory`
   write an inventory without digests, which is faster for large datasets.
   Such an inventory cannot be used by `sync_zenodo()`,
   and StepUp RepRep 4.2 cannot read it.

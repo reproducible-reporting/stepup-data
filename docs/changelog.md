@@ -19,7 +19,33 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
 
 ## [Unreleased][]
 
-(no changes yet)
+### Changed
+
+- The inventory file is now the only positional argument of `sd-make-inventory`
+  and replaces the option `-o/--output`.
+  The files that were positional arguments are now passed with the option `--path`.
+  The command of the step that [`make_inventory()`][stepup.data.api.make_inventory] defines
+  changes accordingly.
+  The options `--path`, `--include-info-inp` and `--include-info-out`
+  take one or more values and can be repeated.
+  The options `--include` and `--exclude` still take one value each,
+  and can be repeated if needed.
+- The option `--hash` of `sd-make-inventory` is now `--hash-algo`,
+  and the argument `hash_algorithm` of `make_inventory()` is now `hash_algo`.
+  In `stepup.data.inventory`,
+  `HASH_ALGORITHMS` is now `HASH_ALGOS`,
+  and the attribute `InventoryHeader.hash_algorithm`
+  and the parameter `hash_algorithm` of `compute_record()` are now `hash_algo`.
+  The same applies to the parameter of `write_inventory()` in `stepup.data.make_inventory`.
+  The format of inventories is unchanged.
+- The default hash algorithm is now defined once,
+  as `DEFAULT_HASH_ALGO` in `stepup.data.inventory`.
+  It is still `md5`.
+- `make_inventory()` raises a `ValueError` for an unknown `hash_algo`,
+  instead of defining a step that fails.
+- The function `check_inventory()` in `stepup.data.check_inventory`
+  raises a `ValueError` when the inventory does not have the suffix `.jsonl`.
+  Before, only the command `sd-check-inventory` checked this.
 
 ## [4.3.0a0][] - 2026-11-25 {: #v4.3.0a0 }
 

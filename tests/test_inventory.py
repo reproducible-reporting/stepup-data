@@ -14,9 +14,10 @@ from data_common import needs_symlinks
 
 from stepup.core.path import Path
 from stepup.core.platform.oscompat import file_modes_available
+from stepup.data.check_inventory import check_inventory
 from stepup.data.check_inventory import main as check_main
 from stepup.data.inventory import (
-    HASH_ALGORITHMS,
+    HASH_ALGOS,
     MAX_LINE_LENGTH,
     FileRecord,
     InventoryHeader,
@@ -128,9 +129,9 @@ def test_basic(path_tmp):
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
         write_text("b.txt", "bbb\n")
-        make_main(["--include", "*.txt", "-o", "inventory.jsonl"])
+        make_main(["inventory.jsonl", "--include", "*.txt"])
         assert_inventory("inventory.jsonl", BASIC_INVENTORY)
-        make_main(["-o", "inventory2.jsonl", "a.txt", "b.txt"])
+        make_main(["inventory2.jsonl", "--path", "a.txt", "b.txt"])
         assert_inventory("inventory2.jsonl", BASIC_INVENTORY)
         check_main(["inventory.jsonl"])
         write_text("b.txt", "BBB\n")
@@ -142,61 +143,93 @@ def test_output_suffix(path_tmp, capsys):
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
         with pytest.raises(ValueError, match=r"\.jsonl"):
-            make_main(["-o", "inventory.txt", "a.txt"])
+            make_main(["inventory.txt", "--path", "a.txt"])
         with pytest.raises(SystemExit):
-            make_main(["a.txt"])
-        assert "-o/--output" in capsys.readouterr().err
+            make_main(["--path", "a.txt"])
+        assert "the following arguments are required: dest" in capsys.readouterr().err
+
+
+def test_check_suffix(path_tmp):
+    path = path_tmp / "inventory.json"
+    write_text(path, MD5_HEADER)
+    with pytest.raises(ValueError, match=r"must have a `\.jsonl` extension"):
+        check_inventory(path)
+    with pytest.raises(ValueError, match=r"must have a `\.jsonl` extension"):
+        check_main([path])
 
 
 def test_no_input(path_tmp, capsys):
     with pytest.raises(SystemExit):
-        make_main(["--exclude", "*.txt", "-o", path_tmp / "inventory.jsonl"])
-    assert "At least one path, --include" in capsys.readouterr().err
+        make_main([path_tmp / "inventory.jsonl", "--exclude", "*.txt"])
+    assert "At least one of --path, --include" in capsys.readouterr().err
 
 
 def test_order(path_tmp):
-    """Positional paths come first, in the given order, then the sorted included files.
+    """The paths of --path come first, in the given order, then the sorted included files.
 
     Later duplicates are dropped after normalization.
     """
     with contextlib.chdir(path_tmp):
         for name in ["a.txt", "b.txt", "c.txt", "d.txt", "e.csv"]:
             write_text(name, name)
-        args = ["c.txt", "./a.txt", "c.txt", "--include", "e.csv", "--include", "*.txt"]
-        make_main([*args, "-o", "inventory.jsonl"])
+        args = ["--path", "c.txt", "./a.txt", "c.txt", "--include", "e.csv", "--include", "*.txt"]
+        make_main(["inventory.jsonl", *args])
         paths = [record.path for record in read_records("inventory.jsonl")]
         assert paths == ["c.txt", "a.txt", "b.txt", "d.txt", "e.csv"]
 
 
 def test_order_subdirectory(path_tmp):
-    """Included and positional paths are deduplicated relative to the output."""
+    """Included files and those of --path are deduplicated relative to the output."""
     with contextlib.chdir(path_tmp):
         Path("sub").mkdir()
         for name in ["sub/a.txt", "sub/b.txt", "top.txt"]:
             write_text(name, name)
-        make_main(["top.txt", "sub/b.txt", "--include", "sub/*.txt", "-o", "sub/inventory.jsonl"])
+        args = ["--path", "top.txt", "sub/b.txt", "--include", "sub/*.txt"]
+        make_main(["sub/inventory.jsonl", *args])
         paths = [record.path for record in read_records("sub/inventory.jsonl")]
         assert paths == ["../top.txt", "b.txt", "a.txt"]
         check_main(["sub/inventory.jsonl"])
 
 
+def test_path_repeated(path_tmp):
+    """The option --path takes several files, can be repeated and keeps the order."""
+    with contextlib.chdir(path_tmp):
+        for name in ["a.txt", "b.txt", "c.txt"]:
+            write_text(name, name)
+        make_main(["inventory.jsonl", "--path", "b.txt", "a.txt", "--path", "c.txt"])
+        paths = [record.path for record in read_records("inventory.jsonl")]
+        assert paths == ["b.txt", "a.txt", "c.txt"]
+
+
+def test_include_unquoted_pattern(path_tmp, capsys):
+    """The words of a pattern that the shell expanded are not silently accepted."""
+    with contextlib.chdir(path_tmp):
+        Path("data").mkdir()
+        write_text("data/a.txt", "aaa\n")
+        write_text("data/b.txt", "bbb\n")
+        with pytest.raises(SystemExit):
+            make_main(["inventory.jsonl", "--include", "data/a.txt", "data/b.txt"])
+        assert "unrecognized arguments: data/b.txt" in capsys.readouterr().err
+        assert not Path("inventory.jsonl").exists()
+
+
 def test_literal_path_with_wildcard_characters(path_tmp):
-    """A positional path is never interpreted as a pattern."""
+    """A path of --path is never interpreted as a pattern."""
     with contextlib.chdir(path_tmp):
         write_text("table[1].csv", "aaa\n")
         write_text("table1.csv", "bbb\n")
-        make_main(["table[1].csv", "-o", "inventory.jsonl"])
+        make_main(["inventory.jsonl", "--path", "table[1].csv"])
         assert [record.path for record in read_records("inventory.jsonl")] == ["table[1].csv"]
 
 
 def test_exclude(path_tmp):
-    """Excludes remove positional paths, matches and literal includes."""
+    """Excludes remove the paths of --path, matches and literal includes."""
     with contextlib.chdir(path_tmp):
         Path("sub").mkdir()
         for name in ["a.txt", "b.log", "c.txt", "sub/d.log", "sub/e.txt"]:
             write_text(name, name)
-        args = ["b.log", "a.txt", "--include", "sub/d.log", "--include", "**/*.txt"]
-        make_main([*args, "--exclude", "**/*.log", "--exclude", "c.txt", "-o", "inventory.jsonl"])
+        args = ["--path", "b.log", "a.txt", "--include", "sub/d.log", "--include", "**/*.txt"]
+        make_main(["inventory.jsonl", *args, "--exclude", "**/*.log", "--exclude", "c.txt"])
         paths = [record.path for record in read_records("inventory.jsonl")]
         assert paths == ["a.txt", "sub/e.txt"]
 
@@ -205,7 +238,8 @@ def test_exclude_not_on_disk(path_tmp):
     """An exclude is matched against the selected names, so it may match nothing."""
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
-        make_main(["a.txt", "--exclude", "missing.txt", "--exclude", "*.log", "-o", "inv.jsonl"])
+        args = ["--path", "a.txt", "--exclude", "missing.txt", "--exclude", "*.log"]
+        make_main(["inv.jsonl", *args])
         assert [record.path for record in read_records("inv.jsonl")] == ["a.txt"]
 
 
@@ -213,7 +247,7 @@ def test_exclude_normalized(path_tmp):
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
         write_text("b.txt", "bbb\n")
-        make_main(["./a.txt", "./b.txt", "--exclude", "a.txt", "-o", "inventory.jsonl"])
+        make_main(["inventory.jsonl", "--path", "./a.txt", "./b.txt", "--exclude", "a.txt"])
         assert [record.path for record in read_records("inventory.jsonl")] == ["b.txt"]
 
 
@@ -221,7 +255,7 @@ def test_include_no_match(path_tmp):
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
         with pytest.raises(ValueError, match=r"The include pattern \*\.csv matches no files"):
-            make_main(["a.txt", "--include", "*.csv", "-o", "inventory.jsonl"])
+            make_main(["inventory.jsonl", "--path", "a.txt", "--include", "*.csv"])
 
 
 def test_include_only_directories(path_tmp):
@@ -229,7 +263,7 @@ def test_include_only_directories(path_tmp):
         Path("sub").mkdir()
         write_text("a.txt", "aaa\n")
         with pytest.raises(ValueError, match="matches no files"):
-            make_main(["a.txt", "--include", "s*", "-o", "inventory.jsonl"])
+            make_main(["inventory.jsonl", "--path", "a.txt", "--include", "s*"])
 
 
 def test_output_selected(path_tmp):
@@ -237,19 +271,10 @@ def test_output_selected(path_tmp):
         write_text("a.txt", "aaa\n")
         write_text("inventory.jsonl", "")
         with pytest.raises(ValueError, match="cannot list itself"):
-            make_main(["a.txt", "./inventory.jsonl", "-o", "inventory.jsonl"])
+            make_main(["inventory.jsonl", "--path", "a.txt", "./inventory.jsonl"])
         # An excluded output is not selected.
-        make_main(
-            [
-                "a.txt",
-                "--include",
-                "inventory.jsonl",
-                "--exclude",
-                "*.jsonl",
-                "-o",
-                "inventory.jsonl",
-            ]
-        )
+        args = ["--path", "a.txt", "--include", "inventory.jsonl", "--exclude", "*.jsonl"]
+        make_main(["inventory.jsonl", *args])
         assert [record.path for record in read_records("inventory.jsonl")] == ["a.txt"]
 
 
@@ -266,7 +291,7 @@ def test_step_info_workdir(path_tmp):
     write_json(path_tmp / "data/info.json", {"workdir": "../sub", "out": ["b.txt"]})
     write_text(path_tmp / "sub/b.txt", "bbb\n")
     with contextlib.chdir(path_tmp):
-        make_main(["--include-info-out", "data/info.json", "-o", "inventory.jsonl"])
+        make_main(["inventory.jsonl", "--include-info-out", "data/info.json"])
         assert [record.path for record in read_records("inventory.jsonl")] == ["sub/b.txt"]
 
 
@@ -294,8 +319,21 @@ def test_step_info_list(path_tmp, option: str, expected: list[str]):
         write_json("info.json", STEP_INFO_LIST)
         for name in ["a.txt", "a.log", "b.txt", "generate.py", "src.txt"]:
             write_text(name, name)
-        make_main([option, "info.json", "-o", "inventory.jsonl"])
+        make_main(["inventory.jsonl", option, "info.json"])
         assert [record.path for record in read_records("inventory.jsonl")] == expected
+
+
+@pytest.mark.parametrize("option", ["--include-info-inp", "--include-info-out"])
+def test_step_info_several_files(path_tmp, option: str):
+    """One option takes several step info files, and it can be repeated."""
+    field = option.rsplit("-", 1)[1]
+    with contextlib.chdir(path_tmp):
+        for name in ["a", "b", "c"]:
+            write_text(f"{name}.txt", name)
+            write_json(f"{name}.json", {field: [f"{name}.txt"]})
+        make_main(["inventory.jsonl", option, "a.json", "b.json", option, "c.json"])
+        paths = [record.path for record in read_records("inventory.jsonl")]
+        assert paths == ["a.txt", "b.txt", "c.txt"]
 
 
 def test_step_info_order_exclude(path_tmp):
@@ -304,18 +342,18 @@ def test_step_info_order_exclude(path_tmp):
         write_json("info.json", STEP_INFO_LIST)
         for name in ["a.txt", "b.txt", "c.txt", "generate.py", "src.txt", "z.txt"]:
             write_text(name, name)
-        args = ["z.txt", "--include", "c.txt", "--include-info-inp", "info.json"]
+        args = ["--path", "z.txt", "--include", "c.txt", "--include-info-inp", "info.json"]
         args += ["--include-info-out", "info.json", "--exclude", "*.py"]
-        make_main([*args, "-o", "inventory.jsonl"])
+        make_main(["inventory.jsonl", *args])
         paths = [record.path for record in read_records("inventory.jsonl")]
         assert paths == ["z.txt", "a.txt", "b.txt", "c.txt", "src.txt"]
 
 
-@pytest.mark.parametrize("algorithm", HASH_ALGORITHMS)
-def test_hash_algorithms(path_tmp, algorithm):
+@pytest.mark.parametrize("algorithm", HASH_ALGOS)
+def test_hash_algos(path_tmp, algorithm):
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
-        make_main(["-o", "inventory.jsonl", "--hash", algorithm, "a.txt"])
+        make_main(["inventory.jsonl", "--path", "a.txt", "--hash-algo", algorithm])
         with open_inventory("inventory.jsonl") as reader:
             assert reader.header == InventoryHeader(algorithm)
             assert list(reader) == [
@@ -337,7 +375,7 @@ def test_hash_none(path_tmp):
     """Without digests, only changes of the size are detected."""
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
-        make_main(["-o", "inventory.jsonl", "--hash", "none", "a.txt"])
+        make_main(["inventory.jsonl", "--path", "a.txt", "--hash-algo", "none"])
         assert_inventory("inventory.jsonl", NO_HASH_INVENTORY)
         with open_inventory("inventory.jsonl") as reader:
             assert reader.header == InventoryHeader(None)
@@ -353,7 +391,7 @@ def test_hash_none(path_tmp):
 def test_hash_none_mode(path_tmp):
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
-        make_main(["-o", "inventory.jsonl", "--hash", "none", "--mode", "a.txt"])
+        make_main(["inventory.jsonl", "--path", "a.txt", "--hash-algo", "none", "--mode"])
         with open_inventory("inventory.jsonl") as reader:
             assert reader.header == InventoryHeader(None, mode=True)
             (record,) = reader
@@ -365,7 +403,7 @@ def test_hash_none_mode(path_tmp):
 def test_hash_none_zip(path_tmp):
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
-        make_main(["-o", "inventory.jsonl", "--hash", "none", "a.txt"])
+        make_main(["inventory.jsonl", "--path", "a.txt", "--hash-algo", "none"])
         zip_main(["inventory.jsonl"])
         with zipfile.ZipFile("inventory.zip") as fz:
             assert fz.namelist() == ["a.txt"]
@@ -384,8 +422,9 @@ def test_check_record_without_digest():
 
 
 def test_hash_unknown(path_tmp):
+    args = ["--path", path_tmp / "a.txt", "--hash-algo", "shake_128"]
     with pytest.raises(SystemExit):
-        make_main(["-o", path_tmp / "inventory.jsonl", "--hash", "shake_128", path_tmp / "a.txt"])
+        make_main([path_tmp / "inventory.jsonl", *args])
 
 
 MODE_INVENTORY = f"""\
@@ -398,10 +437,10 @@ def test_mode(path_tmp):
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
         os.chmod("a.txt", 0o644)
-        make_main(["-o", "inventory.jsonl", "--mode", "a.txt"])
+        make_main(["inventory.jsonl", "--path", "a.txt", "--mode"])
         assert_inventory("inventory.jsonl", MODE_INVENTORY)
         check_main(["inventory.jsonl"])
-        make_main(["-o", "inventory2.jsonl", "a.txt"])
+        make_main(["inventory2.jsonl", "--path", "a.txt"])
         os.chmod("a.txt", 0o600)
         # Without --mode, the permission bits are not checked.
         check_main(["inventory2.jsonl"])
@@ -416,7 +455,7 @@ def test_mode_skipped_without_file_modes(path_tmp, monkeypatch, capsys):
     monkeypatch.setattr("stepup.data.make_inventory.file_modes_available", lambda: False)
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
-        make_main(["-o", "inventory.jsonl", "--mode", "a.txt"])
+        make_main(["inventory.jsonl", "--path", "a.txt", "--mode"])
         assert "WARNING" in capsys.readouterr().err
         os.chmod("a.txt", 0o400)
         check_main(["inventory.jsonl"])
@@ -426,16 +465,16 @@ def test_deterministic(path_tmp):
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
         write_text("b.txt", "bbb\n")
-        make_main(["-o", "inventory1.jsonl", "a.txt", "b.txt"])
+        make_main(["inventory1.jsonl", "--path", "a.txt", "b.txt"])
         os.utime("a.txt", (0, 0))
-        make_main(["-o", "inventory2.jsonl", "a.txt", "b.txt"])
+        make_main(["inventory2.jsonl", "--path", "a.txt", "b.txt"])
         assert Path("inventory1.jsonl").read_bytes() == Path("inventory2.jsonl").read_bytes()
 
 
 def test_non_ascii_path(path_tmp):
     with contextlib.chdir(path_tmp):
         write_text("Ångström λ.txt", "aaa\n")
-        make_main(["-o", "inventory.jsonl", "Ångström λ.txt"])
+        make_main(["inventory.jsonl", "--path", "Ångström λ.txt"])
         assert '"path":"Ångström λ.txt"' in Path("inventory.jsonl").read_text(encoding="utf-8")
         assert read_records("inventory.jsonl") == [FileRecord("Ångström λ.txt", MD5_AAA, 4)]
         check_main(["inventory.jsonl"])
@@ -479,7 +518,7 @@ def test_symbolic_link(path_tmp):
     with contextlib.chdir(path_tmp):
         write_text("dest.txt", "Hello")
         Path("link.txt").symlink_to("dest.txt")
-        make_main(["-o", "inventory.jsonl", "dest.txt", "link.txt"])
+        make_main(["inventory.jsonl", "--path", "dest.txt", "link.txt"])
         assert_inventory("inventory.jsonl", SYMLINK_INVENTORY)
         check_main(["inventory.jsonl"])
         Path("link.txt").remove()
@@ -494,7 +533,7 @@ def test_symbolic_link(path_tmp):
 
 def test_directory(path_tmp):
     with pytest.raises(ValueError):
-        make_main(["-o", path_tmp / "inventory.jsonl", path_tmp])
+        make_main([path_tmp / "inventory.jsonl", "--path", path_tmp])
 
 
 @needs_symlinks
@@ -504,7 +543,7 @@ def test_symbolic_link_directory(path_tmp):
     with contextlib.chdir(path_tmp):
         Path("link").symlink_to("sub", target_is_directory=True)
         with pytest.raises(ValueError):
-            make_main(["-o", "inventory.jsonl", "link"])
+            make_main(["inventory.jsonl", "--path", "link"])
         # Without amending, a link to a directory is recorded as a link.
         write_inventory("inventory.jsonl", ["link"], do_amend=False)
         assert read_records("inventory.jsonl") == [LinkRecord("link", "sub")]
@@ -536,7 +575,7 @@ def test_zip_inventory(path_tmp):
         Path("sub").mkdir()
         write_text("sub/dest.txt", "Hello")
         Path("link.txt").symlink_to(os.path.normpath("sub/dest.txt"))
-        make_main(["-o", "inventory.jsonl", "--mode", "sub/dest.txt", "link.txt"])
+        make_main(["inventory.jsonl", "--path", "sub/dest.txt", "link.txt", "--mode"])
         # The target of a link is recorded and archived with `/`, also on Windows.
         assert compute_record("link.txt", ".") == LinkRecord("link.txt", "sub/dest.txt")
         check_main(["inventory.jsonl"])
@@ -557,7 +596,7 @@ def test_zip_outside(path_tmp):
     with contextlib.chdir(path_tmp):
         Path("sub").mkdir()
         write_text("a.txt", "aaa\n")
-        make_main(["-o", "sub/inventory.jsonl", "a.txt"])
+        make_main(["sub/inventory.jsonl", "--path", "a.txt"])
         assert read_records("sub/inventory.jsonl") == [FileRecord("../a.txt", MD5_AAA, 4)]
         check_main(["sub/inventory.jsonl"])
         with pytest.raises(ValueError, match="outside the directory of the inventory"):

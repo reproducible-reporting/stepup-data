@@ -50,7 +50,7 @@ For a regular file, the keys are exactly those listed in `fields`:
 - The digest of the file contents in lowercase hexadecimal digits,
   under the name of the hash algorithm, e.g. `md5` or `sha256`.
   All files in one inventory are hashed with the same algorithm.
-  The digest is absent when the inventory was made with `--hash none`.
+  The digest is absent when the inventory was made with `--hash-algo none`.
 - `mode` is only present when the inventory was made with `--mode`.
   It holds the permission bits of the file, e.g. `rw-r--r--`.
 
@@ -73,13 +73,19 @@ and leaves them out when an include pattern matches them.
 One can create an inventory file on the command-line as follows:
 
 ```bash
-sd-make-inventory README.txt --include 'data/**' --exclude '**/*.log' -o inventory.jsonl
+sd-make-inventory inventory.jsonl --path README.txt --include 'data/**' --exclude '**/*.log'
 ```
 
-The output, given with `-o`, is required and must have the suffix `.jsonl`.
-The options `--include`, `--include-info-inp`, `--include-info-out` and `--exclude`
-can be repeated,
-and at least one positional path or one of the `--include` options is needed.
+The only positional argument is the inventory output file,
+which is required and must have the suffix `.jsonl`.
+At least one of `--path` or the `--include` options is needed.
+The options that select or exclude files can all be repeated.
+The options `--path`, `--include-info-inp` and `--include-info-out` take one or more values,
+e.g. `--path file1.txt file2.txt`.
+Because they take all the words that follow them, put the inventory file first.
+The options `--include` and `--exclude` take one value each,
+so that an unquoted pattern that the shell expands to several words fails with an error,
+instead of being silently taken as a list of literal paths.
 See `sd-make-inventory --help` for more details.
 This tool is suitable for creating inventory files of external datasets.
 
@@ -116,11 +122,11 @@ Here, `results/table.csv` and `results/figure.pdf` may be built by other steps,
 because they are listed by name,
 while the pattern `data/**` matches the static files in `data/`.
 
-The options below are the arguments `hash_algorithm` and `mode` of `make_inventory()`.
+The options below are the arguments `hash_algo` and `mode` of `make_inventory()`.
 
 ### Hash Algorithm
 
-The option `--hash` selects the hash algorithm for the digests of the files.
+The option `--hash-algo` selects the hash algorithm for the digests of the files.
 Any algorithm in Python's
 [`hashlib.algorithms_guaranteed`](https://docs.python.org/3/library/hashlib.html#hashlib.algorithms_guaranteed)
 can be used, except the `shake_*` algorithms, whose digests have no fixed length.
@@ -128,10 +134,10 @@ can be used, except the `shake_*` algorithms, whose digests have no fixed length
 The default is MD5, because Zenodo reports MD5 checksums.
 MD5 reliably detects accidental changes, such as a damaged transfer or bit rot,
 because the chance of an accidental collision is negligible with MD5 as well as with SHA-256.
-Use `--hash sha256` when deliberate tampering with the files must be detected,
+Use `--hash-algo sha256` when deliberate tampering with the files must be detected,
 because files with the same MD5 digest can be crafted on purpose.
 
-With `--hash none`, or `hash_algorithm=None` in `make_inventory()`, no digests are recorded.
+With `--hash-algo none`, or `hash_algo=None` in `make_inventory()`, no digests are recorded.
 The contents of the files are then never read,
 which saves a lot of time for large datasets or files on network storage.
 The price is that only the sizes, the permission bits and the link targets are checked,
@@ -140,7 +146,8 @@ Such an inventory cannot be used with `sync_zenodo()`, which needs MD5 checksums
 
 ### Permission Bits
 
-The size of a regular file is always recorded, and so is its digest unless `--hash none` is given.
+The size of a regular file is always recorded,
+and so is its digest unless `--hash-algo none` is given.
 The permission bits are only recorded with the option `--mode`,
 e.g. to make sure that a script remains executable.
 They are then also checked by `sd-check-inventory` and `sd-zip-inventory`.
@@ -156,7 +163,7 @@ The files of an inventory are selected in a fixed order:
 
 1. The paths given by name, which are always literal paths, never patterns.
    These are the argument `paths` of `make_inventory()`,
-   or the positional arguments of `sd-make-inventory`.
+   or the option `--path` of `sd-make-inventory`.
 2. The files selected with `include`.
    An entry with wildcards is a
    [Named Glob pattern](https://reproducible-reporting.github.io/stepup-core/reference/stepup.core.nglob/),
@@ -191,8 +198,10 @@ The inventory itself cannot be selected.
 
 On the command line, quote the patterns,
 so that the shell passes them to `sd-make-inventory` unchanged.
-For example, Bash without the `globstar` option expands an unquoted `data/**` like `data/*`,
-which then silently matches only one level of the directory tree.
+For example, Bash without the `globstar` option expands an unquoted `data/**` like `data/*`.
+When this results in several words, the command fails,
+because `--include` and `--exclude` take one value each.
+A single word is silently accepted, e.g. as a literal path.
 
 ### Files Listed in Step Info Files
 

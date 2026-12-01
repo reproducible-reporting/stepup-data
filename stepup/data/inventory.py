@@ -23,7 +23,8 @@ from stepup.core.platform.oscompat import file_modes_available
 from stepup.core.utils import open_regular_file
 
 __all__ = (
-    "HASH_ALGORITHMS",
+    "DEFAULT_HASH_ALGO",
+    "HASH_ALGOS",
     "FileRecord",
     "InventoryHeader",
     "InventoryReader",
@@ -49,12 +50,18 @@ HEADER_KEYS = frozenset(["fields", "format", "version"])
 LINK_KEYS = frozenset(["link", "path"])
 """The keys of the record of a symbolic link."""
 
-HASH_ALGORITHMS = tuple(
+HASH_ALGOS = tuple(
     sorted(name for name in hashlib.algorithms_guaranteed if not name.startswith("shake_"))
 )
 """The hash algorithms that can digest the regular files in an inventory.
 
 The `shake_*` algorithms are left out, because their digests have no fixed length.
+"""
+
+DEFAULT_HASH_ALGO = "md5"
+"""The hash algorithm of an inventory when none is chosen.
+
+Zenodo reports MD5 checksums, so `sync_zenodo()` accepts only inventories with MD5 digests.
 """
 
 MAX_LINE_LENGTH = 65536
@@ -72,8 +79,8 @@ MODE_PATTERN = re.compile("[r-][w-][xsS-][r-][w-][xsS-][r-][w-][xtT-]")
 class InventoryHeader:
     """The properties of an inventory that apply to all of its records."""
 
-    hash_algorithm: str | None = attrs.field(
-        validator=attrs.validators.optional(attrs.validators.in_(HASH_ALGORITHMS))
+    hash_algo: str | None = attrs.field(
+        validator=attrs.validators.optional(attrs.validators.in_(HASH_ALGOS))
     )
     """The name of the `hashlib` algorithm that digests the regular files,
     or `None` when no digests are recorded."""
@@ -85,8 +92,8 @@ class InventoryHeader:
     def fields(self) -> list[str]:
         """The sorted keys of the record of a regular file."""
         fields = ["path", "size"]
-        if self.hash_algorithm is not None:
-            fields.append(self.hash_algorithm)
+        if self.hash_algo is not None:
+            fields.append(self.hash_algo)
         if self.mode:
             fields.append("mode")
         return sorted(fields)
@@ -128,7 +135,7 @@ Record = FileRecord | LinkRecord
 
 
 def compute_record(
-    path: StrPath, root: StrPath, hash_algorithm: str | None = "md5", mode: bool = False
+    path: StrPath, root: StrPath, hash_algo: str | None = DEFAULT_HASH_ALGO, mode: bool = False
 ) -> Record:
     """Compute the record of a file for an inventory.
 
@@ -139,8 +146,8 @@ def compute_record(
         A symbolic link is described as a link and is never followed.
     root
         The parent of the inventory, to which the path in the record is relative.
-    hash_algorithm
-        The name of the `hashlib` algorithm that digests a regular file,
+    hash_algo
+        The name of the `hashlib` algorithm that digests a regular file, `md5` by default,
         or `None` to leave out the digest, so that the contents of the file are not read.
     mode
         Whether to record the permission bits of a regular file.
@@ -165,8 +172,8 @@ def compute_record(
     with open(path, "rb", opener=open_regular_file) as fh:
         st = os.fstat(fh.fileno())
         digest = None
-        if hash_algorithm is not None:
-            digest = hashlib.file_digest(fh, hash_algorithm).hexdigest()
+        if hash_algo is not None:
+            digest = hashlib.file_digest(fh, hash_algo).hexdigest()
     return FileRecord(relpath, digest, st.st_size, stat.filemode(st.st_mode)[1:] if mode else None)
 
 
@@ -225,13 +232,13 @@ def format_record(record: Record, header: InventoryHeader) -> str:
     """
     if isinstance(record, LinkRecord):
         return _dump_line({"link": record.target, "path": record.path})
-    if (record.digest is not None) != (header.hash_algorithm is not None):
+    if (record.digest is not None) != (header.hash_algo is not None):
         raise ValueError(f"The digest does not match the inventory header: {record.path}")
     if (record.mode is not None) != header.mode:
         raise ValueError(f"The permission bits do not match the inventory header: {record.path}")
     data = {"path": record.path, "size": record.size}
-    if header.hash_algorithm is not None:
-        data[header.hash_algorithm] = record.digest
+    if header.hash_algo is not None:
+        data[header.hash_algo] = record.digest
     if header.mode:
         data["mode"] = record.mode
     return _dump_line(data)
@@ -392,11 +399,11 @@ def _load_header(path_inventory: Path, data: Any) -> InventoryHeader:
     if not (isinstance(fields, list) and all(isinstance(field, str) for field in fields)):
         raise _not_an_inventory(path_inventory, "the fields on line 1 are not a list of strings")
     algorithms = [field for field in fields if field not in ("mode", "path", "size")]
-    if len(algorithms) > 1 or not all(algorithm in HASH_ALGORITHMS for algorithm in algorithms):
+    if len(algorithms) > 1 or not all(algorithm in HASH_ALGOS for algorithm in algorithms):
         raise _not_an_inventory(
             path_inventory,
             "the fields on line 1 are not path, size, optionally mode "
-            f"and at most one hash algorithm out of {', '.join(HASH_ALGORITHMS)}",
+            f"and at most one hash algorithm out of {', '.join(HASH_ALGOS)}",
         )
     header = InventoryHeader(algorithms[0] if algorithms else None, "mode" in fields)
     if fields != header.fields:
@@ -449,13 +456,13 @@ def _load_record(path_inventory: Path, header: InventoryHeader, iline: int, data
     if not isinstance(size, int) or isinstance(size, bool) or size < 0:
         raise _not_an_inventory(path_inventory, f"the size on {where} is not a non-negative int")
     digest = None
-    if header.hash_algorithm is not None:
-        digest = data[header.hash_algorithm]
-        num_digits = 2 * hashlib.new(header.hash_algorithm).digest_size
+    if header.hash_algo is not None:
+        digest = data[header.hash_algo]
+        num_digits = 2 * hashlib.new(header.hash_algo).digest_size
         if not (isinstance(digest, str) and re.fullmatch(f"[0-9a-f]{{{num_digits}}}", digest)):
             raise _not_an_inventory(
                 path_inventory,
-                f"the {header.hash_algorithm} digest on {where} "
+                f"the {header.hash_algo} digest on {where} "
                 f"does not have {num_digits} lowercase hexadecimal digits",
             )
     mode = data.get("mode")

@@ -17,7 +17,8 @@ from stepup.core.platform.oscompat import file_modes_available
 from stepup.core.stepinfo import StepInfo, load_step_info
 
 from .inventory import (
-    HASH_ALGORITHMS,
+    DEFAULT_HASH_ALGO,
+    HASH_ALGOS,
     InventoryHeader,
     compute_record,
     format_header,
@@ -28,7 +29,7 @@ __all__ = ("NO_HASH", "main", "write_inventory")
 
 
 NO_HASH = "none"
-"""The value of the option `--hash` that leaves out the digests."""
+"""The value of the option `--hash-algo` that leaves out the digests."""
 
 
 def main(argv: Sequence[str] | None = None):
@@ -39,11 +40,17 @@ def main(argv: Sequence[str] | None = None):
         "All paths and patterns are relative to the current directory. "
         "Quote the patterns, so that the shell does not expand them.",
     )
+    parser.add_argument("dest", help="The inventory file to write, with suffix .jsonl.")
     parser.add_argument(
-        "paths",
-        nargs="*",
-        help="Files to include in the inventory, in the given order. "
-        "They are never interpreted as patterns.",
+        "--path",
+        nargs="+",
+        action="extend",
+        dest="paths",
+        metavar="PATH",
+        default=[],
+        help="Files to include in the inventory. "
+        "The files keep their order and are never interpreted as patterns. "
+        "This option takes one or more files and can be repeated.",
     )
     parser.add_argument(
         "--include",
@@ -51,27 +58,29 @@ def main(argv: Sequence[str] | None = None):
         default=[],
         metavar="PATTERN",
         help="A pattern of files to include, or a literal path when it has no wildcards. "
-        "The included files come after the positional paths, sorted. "
+        "The included files come after those of --path, sorted. "
         "A pattern that matches no files is an error. "
-        "This option can be repeated.",
+        "This option takes one value and can be repeated.",
     )
     parser.add_argument(
         "--include-info-inp",
-        action="append",
+        nargs="+",
+        action="extend",
         default=[],
         metavar="INFO",
-        help="A step info file, whose input paths are included. "
-        "The included files come after the positional paths, sorted. "
-        "This option can be repeated.",
+        help="Step info files, whose input paths are included. "
+        "The included files come after those of --path, sorted. "
+        "This option takes one or more files and can be repeated.",
     )
     parser.add_argument(
         "--include-info-out",
-        action="append",
+        nargs="+",
+        action="extend",
         default=[],
         metavar="INFO",
-        help="A step info file, whose output paths are included. "
-        "The included files come after the positional paths, sorted. "
-        "This option can be repeated.",
+        help="Step info files, whose output paths are included. "
+        "The included files come after those of --path, sorted. "
+        "This option takes one or more files and can be repeated.",
     )
     parser.add_argument(
         "--exclude",
@@ -79,21 +88,15 @@ def main(argv: Sequence[str] | None = None):
         default=[],
         metavar="PATTERN",
         help="A pattern or a path of files to leave out, "
-        "whether they were given as positional paths or with one of the --include options. "
+        "whether they were given with --path or with one of the --include options. "
         "It is matched against the names of the selected files, not against the disk. "
-        "This option can be repeated.",
+        "This option takes one value and can be repeated.",
     )
     parser.add_argument(
-        "-o",
-        "--output",
-        required=True,
-        help="The inventory file to write, with suffix .jsonl.",
-    )
-    parser.add_argument(
-        "--hash",
-        dest="hash_algorithm",
-        choices=[*HASH_ALGORITHMS, NO_HASH],
-        default="md5",
+        "--hash-algo",
+        dest="hash_algo",
+        choices=[*HASH_ALGOS, NO_HASH],
+        default=DEFAULT_HASH_ALGO,
         help="The hash algorithm for the digests of the files. "
         f"With {NO_HASH}, no digests are recorded and the contents of the files are not read. "
         "[default=%(default)s]",
@@ -107,18 +110,18 @@ def main(argv: Sequence[str] | None = None):
     args = parser.parse_args(argv)
     if not (args.paths or args.include or args.include_info_inp or args.include_info_out):
         parser.error(
-            "At least one path, --include, --include-info-inp or --include-info-out is needed."
+            "At least one of --path, --include, --include-info-inp or --include-info-out is needed."
         )
     paths = select_paths(
         args.paths,
         args.include,
         args.exclude,
-        args.output,
+        args.dest,
         include_info_inp=args.include_info_inp,
         include_info_out=args.include_info_out,
     )
-    hash_algorithm = None if args.hash_algorithm == NO_HASH else args.hash_algorithm
-    write_inventory(args.output, paths, hash_algorithm=hash_algorithm, mode=args.mode)
+    hash_algo = None if args.hash_algo == NO_HASH else args.hash_algo
+    write_inventory(args.dest, paths, hash_algo=hash_algo, mode=args.mode)
 
 
 def select_paths(
@@ -224,7 +227,7 @@ def write_inventory(
     path_out: StrPath,
     paths: Sequence[StrPath],
     *,
-    hash_algorithm: str | None = "md5",
+    hash_algo: str | None = DEFAULT_HASH_ALGO,
     mode: bool = False,
     do_amend: bool = True,
 ):
@@ -240,8 +243,8 @@ def write_inventory(
         They will be written to the inventory file
         as paths relative to the parent of the inventory file.
         When two of them are the same after this conversion, only the first one is kept.
-    hash_algorithm
-        The name of the `hashlib` algorithm that digests the regular files,
+    hash_algo
+        The name of the `hashlib` algorithm that digests the regular files, `md5` by default,
         or `None` to record no digests.
     mode
         When True, the permission bits of the regular files are recorded.
@@ -255,7 +258,7 @@ def write_inventory(
     path_out = Path(path_out)
     if not path_out.endswith(".jsonl"):
         raise ValueError(f"The inventory file must have a `.jsonl` extension. Got {path_out}")
-    header = InventoryHeader(hash_algorithm, mode)
+    header = InventoryHeader(hash_algo, mode)
     if mode and not file_modes_available():
         print(
             "WARNING: Files have no permission bits on this platform. "
@@ -282,7 +285,7 @@ def write_inventory(
     with open(path_out, "w", encoding="utf-8", newline="\n") as fh:
         print(format_header(header), file=fh)
         for path in unique_paths:
-            record = compute_record(path, root, hash_algorithm, mode)
+            record = compute_record(path, root, hash_algo, mode)
             print(format_record(record, header), file=fh)
 
 
