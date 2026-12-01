@@ -12,11 +12,10 @@ from collections.abc import Sequence
 
 from stepup.core.api import amend
 from stepup.core.exceptions import PathError
-from stepup.core.path import Path, StrPath, lower_suffix, make_path_out
+from stepup.core.path import Path, StrPath, check_suffix, make_path_out
 
 from .inventory import (
     LinkRecord,
-    check_inventory_suffix,
     check_record,
     compute_record,
     open_inventory,
@@ -89,7 +88,7 @@ def _resolve_dest(path_inventory: str, dest: str | None) -> Path:
         When `dest` is an existing directory without a trailing slash,
         or when the directory of the ZIP file does not exist.
     """
-    check_inventory_suffix(path_inventory)
+    check_suffix(path_inventory, ".jsonl", "inventory")
     # The trailing slash is required, as in the API,
     # so that the meaning of `dest` does not depend on what exists on disk.
     if dest is not None and not dest.endswith("/") and Path(dest).is_dir():
@@ -133,10 +132,9 @@ def zip_inventory(path_inventory: StrPath, path_zip: StrPath):
         or when a record has a path outside the directory of the inventory.
     """
     path_inventory = Path(path_inventory)
-    check_inventory_suffix(path_inventory)
+    check_suffix(path_inventory, ".jsonl", "path_inventory")
     path_zip = Path(path_zip)
-    if lower_suffix(path_zip) != ".zip":
-        raise PathError(f"Destination must have a `.zip` extension. Got {path_zip}")
+    check_suffix(path_zip, ".zip", "path_zip")
 
     root = path_inventory.parent
     with open_inventory(path_inventory) as reader:

@@ -7,9 +7,9 @@ import sys
 from collections.abc import Sequence
 
 from stepup.core.exceptions import PathError
-from stepup.core.path import Path, StrPath
+from stepup.core.path import Path, StrPath, check_suffix
 
-from .inventory import check_inventory_suffix, check_record, compute_record, open_inventory
+from .inventory import check_record, compute_record, open_inventory
 
 __all__ = ("check_inventory", "main")
 
@@ -24,7 +24,7 @@ def main(argv: Sequence[str] | None = None):
     )
     args = parser.parse_args(argv)
     try:
-        check_inventory_suffix(args.inventory)
+        check_suffix(args.inventory, ".jsonl", "inventory")
     except PathError as exc:
         parser.error(str(exc))
     check_inventory(args.inventory)
@@ -47,7 +47,7 @@ def check_inventory(path_inventory: StrPath):
         When the inventory cannot be read or when a file differs from its record.
     """
     path_inventory = Path(path_inventory)
-    check_inventory_suffix(path_inventory)
+    check_suffix(path_inventory, ".jsonl", "path_inventory")
     root = path_inventory.parent
     with open_inventory(path_inventory) as reader:
         header = reader.header

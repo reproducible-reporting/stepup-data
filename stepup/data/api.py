@@ -7,10 +7,10 @@ from collections.abc import Collection
 from stepup.core.api import run, shq, subs_env_vars
 from stepup.core.exceptions import StepUpError
 from stepup.core.nglob import has_any_wildcards
-from stepup.core.path import StrPath, coerce_paths, make_path_out
+from stepup.core.path import StrPath, check_suffix, coerce_paths, make_path_out
 from stepup.core.stepinfo import StepInfo
 
-from .inventory import DEFAULT_HASH_ALGO, HASH_ALGOS, check_inventory_suffix
+from .inventory import DEFAULT_HASH_ALGO, HASH_ALGOS
 from .make_inventory import NO_HASH
 from .zenodo_paths import check_sync_zenodo_paths
 
@@ -107,7 +107,7 @@ def make_inventory(
         paths_info_inp = [subs_env(path) for path in coerce_paths(paths_info_inp)]
         paths_info_out = [subs_env(path) for path in coerce_paths(paths_info_out)]
         exclude = [subs_env(entry) for entry in exclude]
-    check_inventory_suffix(dest)
+    check_suffix(dest, ".jsonl", "dest")
     if not (hash_algo is None or hash_algo in HASH_ALGOS):
         raise StepUpError(
             f"Unknown hash algorithm {hash_algo!r}. Use None or one of: {', '.join(HASH_ALGOS)}."
@@ -203,7 +203,7 @@ def zip_inventory(
     with subs_env_vars() as subs_env:
         path_inventory = subs_env(path_inventory)
         dest = subs_env(dest)
-    check_inventory_suffix(path_inventory)
+    check_suffix(path_inventory, ".jsonl", "path_inventory")
     path_zip = make_path_out(path_inventory, dest, ".zip")
     return run(
         f"sd-zip-inventory {shq(path_inventory)} {shq(path_zip)}",

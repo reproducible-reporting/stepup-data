@@ -599,12 +599,15 @@ def test_parse_args_all():
     [
         (
             ["sync_zenodo.ini", "d.md", "i.jsonl"],
-            "Cannot derive the format of the config file sync_zenodo.ini from its suffix. "
-            "The supported suffixes are .json, .toml, .yaml, .yml.",
+            "`config` must have the extension `.json`, `.toml`, `.yaml` or `.yml`, "
+            "got sync_zenodo.ini.",
         ),
         (["sub/.zenodo.json", "d.md", "i.jsonl"], "GitHub release"),
-        (["sync_zenodo.yaml", "notes.txt", "i.jsonl"], "Markdown (.md) or HTML (.html)"),
-        (["sync_zenodo.yaml", "d.md", "i.json"], "must have a `.jsonl` extension"),
+        (
+            ["sync_zenodo.yaml", "notes.txt", "i.jsonl"],
+            "`description` must have the extension `.html` or `.md`",
+        ),
+        (["sync_zenodo.yaml", "d.md", "i.json"], "`inventory` must have the extension `.jsonl`"),
     ],
 )
 def test_parse_args_suffix(capsys, argv, message):
@@ -2573,8 +2576,8 @@ OLD_DESCRIPTION_OPTION = "--description=zenodo_description.md"
         (["README.txt"], "the following arguments are required: inventory"),
         (["README.txt", OLD_DESCRIPTION_OPTION], "the following arguments are required: inventory"),
         (["README.txt", "data.json", OLD_DESCRIPTION_OPTION], "unrecognized arguments"),
-        (["README.txt", "data.json"], "must be a Markdown (.md) or HTML (.html) file"),
-        (["README.md", "data.json"], "The inventory file must have a `.jsonl` extension"),
+        (["README.txt", "data.json"], "`description` must have the extension `.html` or `.md`"),
+        (["README.md", "data.json"], "`inventory` must have the extension `.jsonl`"),
     ],
 )
 @pytest.mark.usefixtures("project")

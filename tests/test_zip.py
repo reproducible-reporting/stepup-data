@@ -109,14 +109,14 @@ def test_main_dest_error(path_tmp, capsys, dest: str, message: str):
 def test_main_inventory_suffix(path_tmp, capsys):
     with contextlib.chdir(path_tmp), pytest.raises(SystemExit):
         main(["inventory.json"])
-    assert "must have a `.jsonl` extension" in capsys.readouterr().err
+    assert "`inventory` must have the extension `.jsonl`" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(
     ("path_inventory", "path_zip", "message"),
     [
-        ("inventory.json", "inventory.zip", "`.jsonl` extension"),
-        ("inventory.jsonl", "inventory.tar", "`.zip` extension"),
+        ("inventory.json", "inventory.zip", "`path_inventory` must have the extension `.jsonl`"),
+        ("inventory.jsonl", "inventory.tar", "`path_zip` must have the extension `.zip`"),
     ],
 )
 def test_zip_inventory_suffix(path_tmp, path_inventory: str, path_zip: str, message: str):

@@ -85,6 +85,12 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
 - The argument `overwrite_expected` of `run_example()` in `stepup.data.pytest`
   defaults to `None`, which follows the environment variable `STEPUP_OVERWRITE_EXPECTED`,
   as in `run_example()` of StepUp Core.
+- A wrong suffix of a path argument is reported by `check_suffix()` of StepUp Core,
+  with one message that names the argument,
+  e.g. "`path_inventory` must have the extension `.jsonl`, got inventory.json."
+  in the API and "`inventory` must have ..." in a command.
+  This applies to inventories, ZIP files,
+  and the configuration and description files of the Zenodo synchronization.
 - The suffix `.jsonl` of an inventory and `.zip` of a ZIP file are recognized in any case,
   e.g. `Inventory.JSONL`, like the suffixes of the files of `sync_zenodo()`.
 

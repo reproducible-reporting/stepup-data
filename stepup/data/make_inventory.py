@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from stepup.core.api import amend, glob
 from stepup.core.exceptions import PathError, StepUpError
 from stepup.core.nglob import NamedGlob, has_any_wildcards
-from stepup.core.path import Path, StrPath
+from stepup.core.path import Path, StrPath, check_suffix
 from stepup.core.platform.oscompat import file_modes_available
 from stepup.core.stepinfo import StepInfo, load_step_info
 
@@ -21,7 +21,6 @@ from .inventory import (
     DEFAULT_HASH_ALGO,
     HASH_ALGOS,
     InventoryHeader,
-    check_inventory_suffix,
     compute_record,
     format_header,
     format_record,
@@ -114,7 +113,7 @@ def main(argv: Sequence[str] | None = None):
         parser.error("At least one of --paths, --pattern, --info-inp or --info-out is needed.")
     hash_algo = None if args.hash_algo == NO_HASH else args.hash_algo
     try:
-        check_inventory_suffix(args.dest)
+        check_suffix(args.dest, ".jsonl", "dest")
         paths = select_paths(
             args.paths,
             args.patterns,
@@ -267,7 +266,7 @@ def write_inventory(
         or when `do_amend` is `True` and one of `paths` is a directory.
     """
     path_out = Path(path_out)
-    check_inventory_suffix(path_out)
+    check_suffix(path_out, ".jsonl", "path_out")
     header = InventoryHeader(hash_algo, mode)
     if mode and not file_modes_available():
         print(

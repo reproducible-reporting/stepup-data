@@ -311,10 +311,19 @@ def test_sync_zenodo_inventory_required(run_calls: list[RunCall]):
 @pytest.mark.parametrize(
     ("paths", "message"),
     [
-        (("sync_zenodo.ini", "d.md", "i.jsonl"), r"config file sync_zenodo\.ini.*\.toml"),
+        (
+            ("sync_zenodo.ini", "d.md", "i.jsonl"),
+            r"`path_config` must have the extension .*`\.toml`.*sync_zenodo\.ini",
+        ),
         (("sub/.zenodo.json", "d.md", "i.jsonl"), "GitHub release"),
-        (("sync_zenodo.yaml", "notes.txt", "i.jsonl"), r"Markdown \(\.md\) or HTML \(\.html\)"),
-        (("sync_zenodo.yaml", "d.md", "i.json"), r"\.jsonl"),
+        (
+            ("sync_zenodo.yaml", "notes.txt", "i.jsonl"),
+            r"`path_description` must have the extension `\.html` or `\.md`",
+        ),
+        (
+            ("sync_zenodo.yaml", "d.md", "i.json"),
+            r"`path_inventory` must have the extension `\.jsonl`",
+        ),
     ],
 )
 def test_sync_zenodo_suffix(run_calls: list[RunCall], paths: tuple[str, str, str], message: str):

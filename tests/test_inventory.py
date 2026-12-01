@@ -144,9 +144,9 @@ def test_output_suffix(path_tmp, capsys):
         write_text("a.txt", "aaa\n")
         with pytest.raises(SystemExit):
             make_main(["inventory.txt", "--paths", "a.txt"])
-        assert "must have a `.jsonl` extension" in capsys.readouterr().err
+        assert "`dest` must have the extension `.jsonl`" in capsys.readouterr().err
         assert not Path("inventory.txt").exists()
-        with pytest.raises(PathError, match=r"must have a `\.jsonl` extension"):
+        with pytest.raises(PathError, match=r"`path_out` must have the extension `\.jsonl`"):
             write_inventory("inventory.txt", ["a.txt"])
         with pytest.raises(SystemExit):
             make_main(["--paths", "a.txt"])
@@ -156,11 +156,11 @@ def test_output_suffix(path_tmp, capsys):
 def test_check_suffix(path_tmp, capsys):
     path = path_tmp / "inventory.json"
     write_text(path, MD5_HEADER)
-    with pytest.raises(PathError, match=r"must have a `\.jsonl` extension"):
+    with pytest.raises(PathError, match=r"`path_inventory` must have the extension `\.jsonl`"):
         check_inventory(path)
     with pytest.raises(SystemExit):
         check_main([path])
-    assert "must have a `.jsonl` extension" in capsys.readouterr().err
+    assert "`inventory` must have the extension `.jsonl`" in capsys.readouterr().err
 
 
 def test_no_input(path_tmp, capsys):

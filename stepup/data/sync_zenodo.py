@@ -1577,7 +1577,12 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     )
     args = parser.parse_args(argv)
     try:
-        check_sync_zenodo_paths(args.config, args.description, args.inventory)
+        check_sync_zenodo_paths(
+            args.config,
+            args.description,
+            args.inventory,
+            names=("config", "description", "inventory"),
+        )
     except PathError as exc:
         parser.error(str(exc))
     return args
