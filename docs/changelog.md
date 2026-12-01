@@ -30,6 +30,10 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
   take one or more values and can be repeated.
   The options `--pattern` and `--exclude` take one value each,
   and can be repeated if needed.
+- The command of the step that `make_inventory()` defines
+  writes an option with one value as `--pattern=X`, `--exclude=X` or `--hash-algo=X`,
+  as the API functions of the other StepUp packages do,
+  so these steps run again once.
 - The arguments `include`, `include_info_inp` and `include_info_out` of `make_inventory()`
   are now `patterns`, `paths_info_inp` and `paths_info_out`.
   The options `--include`, `--include-info-inp` and `--include-info-out` of `sd-make-inventory`

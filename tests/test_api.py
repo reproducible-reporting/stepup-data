@@ -54,8 +54,8 @@ def test_make_inventory_patterns_exclude(run_calls: list[RunCall]):
     assert run_calls == [
         RunCall(
             "sd-make-inventory inventory.jsonl --paths a.txt out/b.txt "
-            "--pattern 'data/**' --pattern 'doc/*.md' "
-            "--exclude '**/*.log' --exclude data/c.txt",
+            "--pattern='data/**' --pattern='doc/*.md' "
+            "--exclude='**/*.log' --exclude=data/c.txt",
             {
                 "inp": ["a.txt", "out/b.txt"],
                 "out": ["inventory.jsonl"],
@@ -73,7 +73,7 @@ def test_make_inventory_strings(run_calls: list[RunCall]):
     make_inventory("inventory.jsonl", paths_info_out="info.json")
     make_inventory("inventory.jsonl", paths="a.txt")
     assert [call.command for call in run_calls] == [
-        "sd-make-inventory inventory.jsonl --pattern 'data/*.txt' --exclude data/x.txt",
+        "sd-make-inventory inventory.jsonl --pattern='data/*.txt' --exclude=data/x.txt",
         "sd-make-inventory inventory.jsonl --info-out info.json",
         "sd-make-inventory inventory.jsonl --paths a.txt",
     ]
@@ -94,9 +94,9 @@ def test_make_inventory_step_info(run_calls: list[RunCall]):
     )
     assert run_calls == [
         RunCall(
-            "sd-make-inventory inventory.jsonl --paths a.txt --pattern 'data/*.txt' "
+            "sd-make-inventory inventory.jsonl --paths a.txt --pattern='data/*.txt' "
             "--info-inp one.json two.json "
-            "--info-out three.json one.json --exclude '**/*.py'",
+            "--info-out three.json one.json --exclude='**/*.py'",
             {
                 "inp": ["a.txt", "one.json", "two.json", "three.json", "one.json"],
                 "out": ["inventory.jsonl"],
@@ -111,14 +111,14 @@ def test_make_inventory_step_info(run_calls: list[RunCall]):
 def test_make_inventory_options(run_calls: list[RunCall]):
     make_inventory("inventory.jsonl", paths="a.txt", hash_algo="sha256", mode=True)
     assert [call.command for call in run_calls] == [
-        "sd-make-inventory inventory.jsonl --paths a.txt --hash-algo sha256 --mode",
+        "sd-make-inventory inventory.jsonl --paths a.txt --hash-algo=sha256 --mode",
     ]
 
 
 def test_make_inventory_no_hash(run_calls: list[RunCall]):
     make_inventory("inventory.jsonl", paths="a.txt", hash_algo=None)
     assert [call.command for call in run_calls] == [
-        "sd-make-inventory inventory.jsonl --paths a.txt --hash-algo none",
+        "sd-make-inventory inventory.jsonl --paths a.txt --hash-algo=none",
     ]
 
 
@@ -172,8 +172,8 @@ def test_make_inventory_env_vars(run_calls: list[RunCall], amend_calls, monkeypa
     )
     assert run_calls == [
         RunCall(
-            "sd-make-inventory data/inv.jsonl --paths data/a.txt --pattern 'data/*.csv' "
-            "--info-out data/info.json --exclude data/b.csv",
+            "sd-make-inventory data/inv.jsonl --paths data/a.txt --pattern='data/*.csv' "
+            "--info-out data/info.json --exclude=data/b.csv",
             {
                 "inp": ["data/a.txt", "data/info.json"],
                 "out": ["data/inv.jsonl"],

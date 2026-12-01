@@ -15,7 +15,7 @@ step:./plan.py
               source   file:plan.py
              product   file:work/generate.py
              product   step:./generate.py plan '{"out": ["../gen-info.json"]}'  # wd=work
-             product   step:sd-make-inventory inventory.jsonl --info-inp gen-info.json --info-out gen-info.json --exclude '**/*.py'
+             product   step:sd-make-inventory inventory.jsonl --info-inp gen-info.json --info-out gen-info.json --exclude='**/*.py'
 
 file:work/generate.py
                state = CONFIRMED
@@ -38,9 +38,9 @@ file:gen-info.json
                state = BUILT
              creator   step:./generate.py plan '{"out": ["../gen-info.json"]}'  # wd=work
               source   step:./generate.py plan '{"out": ["../gen-info.json"]}'  # wd=work
-                sink   step:sd-make-inventory inventory.jsonl --info-inp gen-info.json --info-out gen-info.json --exclude '**/*.py'
+                sink   step:sd-make-inventory inventory.jsonl --info-inp gen-info.json --info-out gen-info.json --exclude='**/*.py'
 
-step:sd-make-inventory inventory.jsonl --info-inp gen-info.json --info-out gen-info.json --exclude '**/*.py'
+step:sd-make-inventory inventory.jsonl --info-inp gen-info.json --info-out gen-info.json --exclude='**/*.py'
                state = SUCCEEDED
                 need = DEFAULT
              creator   step:./plan.py
@@ -53,14 +53,14 @@ step:sd-make-inventory inventory.jsonl --info-inp gen-info.json --info-out gen-i
 
 file:inventory.jsonl
                state = BUILT
-             creator   step:sd-make-inventory inventory.jsonl --info-inp gen-info.json --info-out gen-info.json --exclude '**/*.py'
-              source   step:sd-make-inventory inventory.jsonl --info-inp gen-info.json --info-out gen-info.json --exclude '**/*.py'
+             creator   step:sd-make-inventory inventory.jsonl --info-inp gen-info.json --info-out gen-info.json --exclude='**/*.py'
+              source   step:sd-make-inventory inventory.jsonl --info-inp gen-info.json --info-out gen-info.json --exclude='**/*.py'
 
 file:work/src.txt
                state = CONFIRMED
              creator   step:./generate.py plan '{"out": ["../gen-info.json"]}'  # wd=work
                 sink   step:./generate.py run '{"inp": ["src.txt"], "out": ["a.txt", "b.txt"]}'  # wd=work
-                sink   step:sd-make-inventory inventory.jsonl --info-inp gen-info.json --info-out gen-info.json --exclude '**/*.py'
+                sink   step:sd-make-inventory inventory.jsonl --info-inp gen-info.json --info-out gen-info.json --exclude='**/*.py'
 
 step:./generate.py run '{"inp": ["src.txt"], "out": ["a.txt", "b.txt"]}'  # wd=work
                state = SUCCEEDED
@@ -78,10 +78,10 @@ file:work/a.txt
                state = BUILT
              creator   step:./generate.py run '{"inp": ["src.txt"], "out": ["a.txt", "b.txt"]}'  # wd=work
               source   step:./generate.py run '{"inp": ["src.txt"], "out": ["a.txt", "b.txt"]}'  # wd=work
-                sink   step:sd-make-inventory inventory.jsonl --info-inp gen-info.json --info-out gen-info.json --exclude '**/*.py'
+                sink   step:sd-make-inventory inventory.jsonl --info-inp gen-info.json --info-out gen-info.json --exclude='**/*.py'
 
 file:work/b.txt
                state = BUILT
              creator   step:./generate.py run '{"inp": ["src.txt"], "out": ["a.txt", "b.txt"]}'  # wd=work
               source   step:./generate.py run '{"inp": ["src.txt"], "out": ["a.txt", "b.txt"]}'  # wd=work
-                sink   step:sd-make-inventory inventory.jsonl --info-inp gen-info.json --info-out gen-info.json --exclude '**/*.py'
+                sink   step:sd-make-inventory inventory.jsonl --info-inp gen-info.json --info-out gen-info.json --exclude='**/*.py'

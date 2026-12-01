@@ -122,16 +122,16 @@ def make_inventory(
     parts = ["sd-make-inventory", shq(dest)]
     if len(paths_inp) > 0:
         parts.append(f"--paths {shq(paths_inp)}")
-    parts.extend(f"--pattern {shq(pattern)}" for pattern in patterns)
+    parts.extend(f"--pattern={shq(pattern)}" for pattern in patterns)
     if len(paths_info_inp) > 0:
         parts.append(f"--info-inp {shq(paths_info_inp)}")
     if len(paths_info_out) > 0:
         parts.append(f"--info-out {shq(paths_info_out)}")
-    parts.extend(f"--exclude {shq(entry)}" for entry in exclude)
+    parts.extend(f"--exclude={shq(entry)}" for entry in exclude)
     if hash_algo is None:
-        parts.append(f"--hash-algo {NO_HASH}")
+        parts.append(f"--hash-algo={NO_HASH}")
     elif hash_algo != DEFAULT_HASH_ALGO:
-        parts.append(f"--hash-algo {shq(hash_algo)}")
+        parts.append(f"--hash-algo={shq(hash_algo)}")
     if mode:
         parts.append("--mode")
     return run(

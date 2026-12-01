@@ -4,10 +4,10 @@
  SUCCESS │ ./plan.py
    START │ echo a > out/a.txt
  SUCCESS │ echo a > out/a.txt
-   START │ sd-make-inventory inventory.jsonl --pattern 'out/*.txt'
-    FAIL │ sd-make-inventory inventory.jsonl --pattern 'out/*.txt'
+   START │ sd-make-inventory inventory.jsonl --pattern='out/*.txt'
+    FAIL │ sd-make-inventory inventory.jsonl --pattern='out/*.txt'
 ──────────────────────────────── Failed command ────────────────────────────────
-sd-make-inventory inventory.jsonl --pattern 'out/*.txt'  # exit=1
+sd-make-inventory inventory.jsonl --pattern='out/*.txt'  # exit=1
 ───────────────────────── Expected outputs not created ─────────────────────────
 inventory.jsonl
 ──────────────────────────────── Standard error ────────────────────────────────
