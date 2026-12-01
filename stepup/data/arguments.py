@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: 2024 Toon Verstraelen <Toon.Verstraelen@UGent.be>
 # SPDX-License-Identifier: LGPL-3.0-or-later
-"""The paths accepted by the Zenodo synchronization, checked without reading the files.
+"""Checks of arguments, shared by the API function and the console script.
 
+The paths are checked without reading the files.
 This module imports nothing beyond StepUp Core,
 so that the arguments of `sync_zenodo()` can be checked while planning,
 without loading the libraries needed to contact Zenodo.

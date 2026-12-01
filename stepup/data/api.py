@@ -26,8 +26,8 @@ from stepup.core.path import (
 from stepup.core.stepinfo import StepInfo
 from stepup.core.utils import as_list
 
+from .arguments import check_sync_zenodo_paths
 from .inventory import DEFAULT_HASH_ALGO, HASH_ALGOS
-from .zenodo_paths import check_sync_zenodo_paths
 
 __all__ = ("check_inventory", "make_inventory", "sync_zenodo", "zip_inventory")
 

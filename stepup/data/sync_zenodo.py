@@ -67,8 +67,8 @@ from stepup.core.extapi import check_input_file, console_script
 from stepup.core.path import Path, lower_extension
 from stepup.core.utils import open_regular_file
 
+from .arguments import CONFIG_FORMATS, check_sync_zenodo_paths
 from .inventory import InventoryError, LinkRecord, open_inventory
-from .zenodo_paths import CONFIG_FORMATS, check_sync_zenodo_paths
 
 __all__ = ("main",)
 
