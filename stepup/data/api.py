@@ -65,11 +65,11 @@ def make_inventory(
         but then changes that keep the size of a file are not detected,
         and the inventory cannot be used by `sync_zenodo()`.
     mode
-        When True, the permission bits of the files are recorded and checked.
+        When `True`, the permission bits of the files are recorded and checked.
         Files have no permission bits on Windows,
         where the recorded modes depend on the read-only attribute and the file names.
     optional
-        If `True`, the step is only executed when needed by other steps.
+        When `True`, the step is only executed when needed by other steps.
     resources
         Named resources required to run this step, e.g. `{"gpu": 1}`.
         See `stepup.core.api.step()` for details.
@@ -174,7 +174,7 @@ def zip_inventory(
         In a directory, the ZIP file has the name of the inventory, with suffix `.zip`.
         A file must have suffix `.zip`.
     optional
-        If `True`, the step is only executed when needed by other steps.
+        When `True`, the step is only executed when needed by other steps.
     resources
         Named resources required to run this step, e.g. `{"gpu": 1}`.
         See `stepup.core.api.step()` for details.
@@ -250,13 +250,13 @@ def sync_zenodo(
         At most 100 files can be uploaded to a single record.
         The first file is selected for preview on Zenodo.
     check_md5
-        When True, the MD5 checksums of the local files are computed again
+        When `True`, the MD5 checksums of the local files are computed again
         and compared to those in the inventory before anything is uploaded.
         This suits an inventory that is not built in the same workflow.
         An inventory built by `make_inventory()` is always up to date,
         so the check is then redundant.
     verbose
-        Set to True to print Zenodo API requests and responses to the standard output.
+        When `True`, Zenodo API requests and responses are printed to the standard output.
     resources
         Named resources required to run this step, e.g. `{"zenodo": 1}`.
         See `stepup.core.api.step()` for details.

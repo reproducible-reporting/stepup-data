@@ -252,12 +252,12 @@ def write_inventory(
         The name of the `hashlib` algorithm that digests the regular files, `md5` by default,
         or `None` to record no digests.
     mode
-        When True, the permission bits of the regular files are recorded.
+        When `True`, the permission bits of the regular files are recorded.
         A warning is printed on a platform where files have no permission bits.
     do_amend
-        When True, `paths` are amended as inputs of the current step,
+        When `True`, `paths` are amended as inputs of the current step,
         so that the inventory is rebuilt when they change.
-        Set this to False when the step already declares these files itself,
+        Set this to `False` when the step already declares these files itself,
         because the extra amendment may then introduce a cyclic dependency.
 
     Raises
