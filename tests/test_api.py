@@ -287,12 +287,6 @@ def test_zip_inventory_inp(run_calls: list[RunCall], amend_calls, monkeypatch):
     assert amend_calls == [{"env": {"DATA"}}]
 
 
-def test_zip_inventory_dest_in_inp(run_calls: list[RunCall]):
-    with pytest.raises(PathError, match=r"upload\.zip"):
-        zip_inventory("inventory.jsonl", "upload.zip", inp="upload.zip")
-    assert run_calls == []
-
-
 def test_zip_inventory_suffix(run_calls: list[RunCall]):
     with pytest.raises(PathError, match=r"\.jsonl"):
         zip_inventory("inventory.json")

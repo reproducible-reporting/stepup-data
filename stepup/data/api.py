@@ -219,8 +219,7 @@ def zip_inventory(
     ------
     PathError
         When `path_inventory` does not have the extension `.jsonl`,
-        when `dest` is a file without the extension `.zip`,
-        or when the output is one of `inp`.
+        or when `dest` is a file without the extension `.zip`.
 
     Notes
     -----
@@ -235,7 +234,6 @@ def zip_inventory(
         su_inp = [subs_env(path) for path in coerce_paths(inp)]
     check_extension(su_path_inventory, ".jsonl", "path_inventory")
     path_out = make_path_out(su_path_inventory, su_dest, ".zip")
-    check_dest_not_input(su_inp, path_out)
     parts = ["sd-zip-inventory", shq(su_path_inventory), shq(path_out)]
     return run(
         " ".join(parts),
