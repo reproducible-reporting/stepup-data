@@ -129,7 +129,7 @@ def make_inventory(
         parts.append(f"--info-out {shq(su_paths_info_out)}")
     parts.extend(f"--exclude={shq(entry)}" for entry in su_exclude)
     if hash_algo != DEFAULT_HASH_ALGO:
-        parts.append(f"--hash-algo={shq(hash_algo)}")
+        parts.append(f"--hash-algo={hash_algo}")
     if mode:
         parts.append("--mode")
     # The step info files are declared,
