@@ -20,6 +20,7 @@ from stepup.data.inventory import (
     HASH_ALGOS,
     MAX_LINE_LENGTH,
     FileRecord,
+    InventoryError,
     InventoryHeader,
     LinkRecord,
     check_record,
@@ -49,6 +50,17 @@ def assert_inventory(path: str, expected: str):
         current = mask_inventory_modes(current)
         expected = mask_inventory_modes(expected)
     assert current == expected
+
+
+def assert_reported(capsys: pytest.CaptureFixture, main, argv: list[str], message: str):
+    """Check that a console script reports an error as a message without a traceback."""
+    with pytest.raises(SystemExit) as exc_info:
+        main(argv)
+    assert exc_info.value.code == 1
+    err = capsys.readouterr().err
+    assert err.startswith(f"{main.prog}: error: ")
+    assert message in err
+    assert "Traceback" not in err
 
 
 def read_records(path: str) -> list[FileRecord | LinkRecord]:
@@ -81,8 +93,13 @@ def test_compute_record_mode(path_tmp):
 
 
 def test_compute_record_directory(path_tmp):
-    with pytest.raises(OSError, match="Not a regular file"):
+    with pytest.raises(InventoryError, match="Not a regular file"):
         compute_record(path_tmp, path_tmp.parent)
+
+
+def test_compute_record_missing(path_tmp):
+    with pytest.raises(InventoryError, match=r"The file .*missing\.txt does not exist\."):
+        compute_record(path_tmp / "missing.txt", path_tmp)
 
 
 @pytest.mark.parametrize("modes", [True, False])
@@ -91,13 +108,13 @@ def test_check_record_modes(monkeypatch, modes: bool):
     ref = FileRecord("a.txt", "0" * 32, 4, "rw-r--r--")
     other_mode = FileRecord("a.txt", "0" * 32, 4, "rw-rw-rw-")
     if modes:
-        with pytest.raises(ValueError, match="File mode"):
+        with pytest.raises(InventoryError, match="File mode"):
             check_record(other_mode, ref)
     else:
         check_record(other_mode, ref)
-    with pytest.raises(ValueError, match="File size"):
+    with pytest.raises(InventoryError, match="File size"):
         check_record(FileRecord("a.txt", "0" * 32, 5, "rw-r--r--"), ref)
-    with pytest.raises(ValueError, match="File digest"):
+    with pytest.raises(InventoryError, match="File digest"):
         check_record(FileRecord("a.txt", "1" * 32, 4, "rw-r--r--"), ref)
 
 
@@ -110,11 +127,11 @@ def test_check_record_links():
     file = FileRecord("a.txt", "0" * 32, 4)
     link = LinkRecord("a.txt", "b.txt")
     check_record(link, LinkRecord("other.txt", "b.txt"))
-    with pytest.raises(ValueError, match=r"Link target should be c\.txt but got b\.txt"):
+    with pytest.raises(InventoryError, match=r"Link target should be c\.txt but got b\.txt"):
         check_record(link, LinkRecord("a.txt", "c.txt"))
-    with pytest.raises(TypeError, match="Expected a symbolic link but got a regular file"):
+    with pytest.raises(InventoryError, match="Expected a symbolic link but got a regular file"):
         check_record(file, link)
-    with pytest.raises(TypeError, match="Expected a regular file but got a symbolic link"):
+    with pytest.raises(InventoryError, match="Expected a regular file but got a symbolic link"):
         check_record(link, file)
 
 
@@ -125,7 +142,7 @@ BASIC_INVENTORY = f"""\
 """
 
 
-def test_basic(path_tmp):
+def test_basic(path_tmp, capsys):
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
         write_text("b.txt", "bbb\n")
@@ -135,8 +152,7 @@ def test_basic(path_tmp):
         assert_inventory("inventory2.jsonl", BASIC_INVENTORY)
         check_main(["inventory.jsonl"])
         write_text("b.txt", "BBB\n")
-        with pytest.raises(ValueError, match=r"File digest mismatch: b\.txt"):
-            check_main(["inventory.jsonl"])
+        assert_reported(capsys, check_main, ["inventory.jsonl"], "File digest mismatch: b.txt")
 
 
 def test_output_suffix(path_tmp, capsys):
@@ -271,8 +287,8 @@ def test_exclude_normalized(path_tmp):
 def test_pattern_no_match(path_tmp, capsys):
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
-        assert make_main(["inventory.jsonl", "--paths", "a.txt", "--pattern", "*.csv"]) == 1
-        assert "The pattern '*.csv' matches no files." in capsys.readouterr().err
+        argv = ["inventory.jsonl", "--paths", "a.txt", "--pattern", "*.csv"]
+        assert_reported(capsys, make_main, argv, "The pattern '*.csv' matches no files.")
         assert not Path("inventory.jsonl").exists()
 
 
@@ -280,16 +296,16 @@ def test_pattern_only_directories(path_tmp, capsys):
     with contextlib.chdir(path_tmp):
         Path("sub").mkdir()
         write_text("a.txt", "aaa\n")
-        assert make_main(["inventory.jsonl", "--paths", "a.txt", "--pattern", "s*"]) == 1
-        assert "matches no files" in capsys.readouterr().err
+        argv = ["inventory.jsonl", "--paths", "a.txt", "--pattern", "s*"]
+        assert_reported(capsys, make_main, argv, "matches no files")
 
 
 def test_output_selected(path_tmp, capsys):
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
         write_text("inventory.jsonl", "")
-        assert make_main(["inventory.jsonl", "--paths", "a.txt", "./inventory.jsonl"]) == 1
-        assert "cannot list itself" in capsys.readouterr().err
+        argv = ["inventory.jsonl", "--paths", "a.txt", "./inventory.jsonl"]
+        assert_reported(capsys, make_main, argv, "cannot list itself")
         # An excluded output is not selected.
         args = ["--paths", "a.txt", "--pattern", "inv*.jsonl", "--exclude", "*.jsonl"]
         make_main(["inventory.jsonl", *args])
@@ -389,7 +405,7 @@ NO_HASH_INVENTORY = """\
 """
 
 
-def test_hash_none(path_tmp):
+def test_hash_none(path_tmp, capsys):
     """Without digests, only changes of the size are detected."""
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
@@ -402,8 +418,8 @@ def test_hash_none(path_tmp):
         write_text("a.txt", "bbb\n")
         check_main(["inventory.jsonl"])
         write_text("a.txt", "bbbb\n")
-        with pytest.raises(ValueError, match="File size should be 4 but got 5"):
-            check_main(["inventory.jsonl"])
+        message = "File size should be 4 but got 5"
+        assert_reported(capsys, check_main, ["inventory.jsonl"], message)
 
 
 def test_hash_none_mode(path_tmp):
@@ -418,7 +434,7 @@ def test_hash_none_mode(path_tmp):
         check_main(["inventory.jsonl"])
 
 
-def test_hash_none_zip(path_tmp):
+def test_hash_none_zip(path_tmp, capsys):
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
         make_main(["inventory.jsonl", "--paths", "a.txt", "--hash-algo", "none"])
@@ -427,15 +443,15 @@ def test_hash_none_zip(path_tmp):
             assert fz.namelist() == ["a.txt"]
             assert fz.read("a.txt") == b"aaa\n"
         write_text("a.txt", "aaaa\n")
-        with pytest.raises(ValueError, match="File size should be 4 but got 5"):
-            zip_main(["inventory.jsonl", "other.zip"])
+        argv = ["inventory.jsonl", "other.zip"]
+        assert_reported(capsys, zip_main, argv, "File size should be 4 but got 5")
         assert not Path("other.zip").exists()
 
 
 def test_check_record_without_digest():
     """A reference without a digest ignores that of the new record."""
     check_record(FileRecord("a.txt", "0" * 32, 4), FileRecord("a.txt", None, 4))
-    with pytest.raises(ValueError, match="File size"):
+    with pytest.raises(InventoryError, match="File size"):
         check_record(FileRecord("a.txt", None, 5), FileRecord("a.txt", None, 4))
 
 
@@ -451,7 +467,7 @@ MODE_INVENTORY = f"""\
 """
 
 
-def test_mode(path_tmp):
+def test_mode(path_tmp, capsys):
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
         os.chmod("a.txt", 0o644)
@@ -463,8 +479,8 @@ def test_mode(path_tmp):
         # Without --mode, the permission bits are not checked.
         check_main(["inventory2.jsonl"])
         if file_modes_available():
-            with pytest.raises(ValueError, match="File mode should be rw-r--r-- but got rw-------"):
-                check_main(["inventory.jsonl"])
+            message = "File mode should be rw-r--r-- but got rw-------"
+            assert_reported(capsys, check_main, ["inventory.jsonl"], message)
 
 
 def test_mode_skipped_without_file_modes(path_tmp, monkeypatch, capsys):
@@ -532,7 +548,7 @@ SYMLINK_INVENTORY = f"""\
 
 
 @pytest.mark.requires_symlinks
-def test_symbolic_link(path_tmp):
+def test_symbolic_link(path_tmp, capsys):
     with contextlib.chdir(path_tmp):
         write_text("dest.txt", "Hello")
         Path("link.txt").symlink_to("dest.txt")
@@ -541,17 +557,16 @@ def test_symbolic_link(path_tmp):
         check_main(["inventory.jsonl"])
         Path("link.txt").remove()
         Path("link.txt").symlink_to("other.txt")
-        with pytest.raises(ValueError, match=r"Link target should be dest\.txt but got other\.txt"):
-            check_main(["inventory.jsonl"])
+        message = "Link target should be dest.txt but got other.txt"
+        assert_reported(capsys, check_main, ["inventory.jsonl"], message)
         Path("link.txt").remove()
         write_text("link.txt", "dest.txt")
-        with pytest.raises(TypeError, match="Expected a symbolic link"):
-            check_main(["inventory.jsonl"])
+        assert_reported(capsys, check_main, ["inventory.jsonl"], "Expected a symbolic link")
 
 
 def test_directory(path_tmp, capsys):
-    assert make_main([path_tmp / "inventory.jsonl", "--paths", path_tmp]) == 1
-    assert "Directories are not allowed in the inventory" in capsys.readouterr().err
+    argv = [path_tmp / "inventory.jsonl", "--paths", path_tmp]
+    assert_reported(capsys, make_main, argv, "Directories are not allowed in the inventory")
     assert not (path_tmp / "inventory.jsonl").exists()
     with pytest.raises(PathError, match="Directories are not allowed in the inventory"):
         write_inventory(path_tmp / "inventory.jsonl", [path_tmp])
@@ -563,8 +578,10 @@ def test_symbolic_link_directory(path_tmp, capsys, monkeypatch):
     path_sub.mkdir()
     with contextlib.chdir(path_tmp):
         Path("link").symlink_to("sub", target_is_directory=True)
-        assert make_main(["inventory.jsonl", "--paths", "link"]) == 1
-        assert "Directories are not allowed in the inventory: link" in capsys.readouterr().err
+        argv = ["inventory.jsonl", "--paths", "link"]
+        assert_reported(
+            capsys, make_main, argv, "Directories are not allowed in the inventory: link"
+        )
         # Without amending, a link to a directory is recorded as a link.
         write_inventory("inventory.jsonl", ["link"], do_amend=False)
         assert read_records("inventory.jsonl") == [LinkRecord("link", "sub")]
@@ -579,7 +596,7 @@ def test_symbolic_link_directory(path_tmp, capsys, monkeypatch):
         # The target of the link is still checked.
         Path("link").unlink()
         Path("link").symlink_to("other", target_is_directory=True)
-        with pytest.raises(ValueError, match="Link target should be sub but got other: link"):
+        with pytest.raises(InventoryError, match="Link target should be sub but got other: link"):
             check_inventory("inventory.jsonl")
 
 
@@ -624,7 +641,7 @@ def test_zip_inventory(path_tmp):
         check_main(["inventory.jsonl"])
 
 
-def test_zip_outside(path_tmp):
+def test_zip_outside(path_tmp, capsys):
     """A file outside the directory of the inventory cannot be zipped under its record path."""
     with contextlib.chdir(path_tmp):
         Path("sub").mkdir()
@@ -632,8 +649,8 @@ def test_zip_outside(path_tmp):
         make_main(["sub/inventory.jsonl", "--paths", "a.txt"])
         assert read_records("sub/inventory.jsonl") == [FileRecord("../a.txt", MD5_AAA, 4)]
         check_main(["sub/inventory.jsonl"])
-        with pytest.raises(ValueError, match="outside the directory of the inventory"):
-            zip_main(["sub/inventory.jsonl"])
+        message = "outside the directory of the inventory"
+        assert_reported(capsys, zip_main, ["sub/inventory.jsonl"], message)
         assert not Path("sub/inventory.zip").exists()
 
 
@@ -651,7 +668,7 @@ def write_inventory_text(path_tmp: Path, text: str) -> Path:
 
 def test_read_missing(path_tmp):
     path = path_tmp / "inventory.jsonl"
-    with pytest.raises(ValueError) as exc_info:
+    with pytest.raises(InventoryError) as exc_info:
         read_records(path)
     assert f"The inventory {path} does not exist" in str(exc_info.value)
     assert "sd-make-inventory" in str(exc_info.value)
@@ -672,7 +689,7 @@ def test_read_missing(path_tmp):
 )
 def test_read_not_an_inventory(path_tmp, text):
     path = write_inventory_text(path_tmp, text)
-    with pytest.raises(ValueError) as exc_info:
+    with pytest.raises(InventoryError) as exc_info:
         read_records(path)
     assert f"The file {path} is not an inventory written by" in str(exc_info.value)
 
@@ -681,7 +698,7 @@ def test_read_binary(path_tmp):
     """A binary file, here with the signature of a PNG file, is not an inventory."""
     path = path_tmp / "inventory.jsonl"
     path.write_bytes(b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * 4)
-    with pytest.raises(ValueError, match="line 1 is not valid UTF-8"):
+    with pytest.raises(InventoryError, match="line 1 is not valid UTF-8"):
         read_records(path)
 
 
@@ -695,20 +712,20 @@ def test_read_invalid_utf8_later_line(path_tmp):
         f'{{"md5":"{MD5_AAA}","path":"c\xff.txt","size":4}}\n'.encode("latin-1"),
     ]
     path.write_bytes(b"".join(lines))
-    with pytest.raises(ValueError, match="line 4 is not valid UTF-8"):
+    with pytest.raises(InventoryError, match="line 4 is not valid UTF-8"):
         read_records(path)
 
 
 def test_read_long_line(path_tmp):
     """A large file without line breaks is refused without loading it."""
     path = write_inventory_text(path_tmp, "x" * (10 * MAX_LINE_LENGTH))
-    with pytest.raises(ValueError, match=f"line 1 is longer than {MAX_LINE_LENGTH} bytes"):
+    with pytest.raises(InventoryError, match=f"line 1 is longer than {MAX_LINE_LENGTH} bytes"):
         read_records(path)
     long_path = "a" * MAX_LINE_LENGTH
     path = write_inventory_text(
         path_tmp, MD5_HEADER + f'{{"md5":"{MD5_AAA}","path":"{long_path}","size":4}}\n'
     )
-    with pytest.raises(ValueError, match="line 2 is longer than"):
+    with pytest.raises(InventoryError, match="line 2 is longer than"):
         read_records(path)
 
 
@@ -718,7 +735,7 @@ def test_read_other_version(path_tmp, version):
     if version is not None:
         header["version"] = version
     path = write_inventory_text(path_tmp, json.dumps(header) + "\n")
-    with pytest.raises(ValueError) as exc_info:
+    with pytest.raises(InventoryError) as exc_info:
         read_records(path)
     assert f"has version {version!r}" in str(exc_info.value)
     assert "reads version 1" in str(exc_info.value)
@@ -726,7 +743,7 @@ def test_read_other_version(path_tmp, version):
 
 def test_read_header_extra_key(path_tmp):
     path = write_inventory_text(path_tmp, MD5_HEADER.replace('"version"', '"x":0,"version"'))
-    with pytest.raises(ValueError, match="the keys on line 1 are not fields, format, version"):
+    with pytest.raises(InventoryError, match="the keys on line 1 are not fields, format, version"):
         read_records(path)
 
 
@@ -749,7 +766,7 @@ def test_read_header_extra_key(path_tmp):
 def test_read_header_fields(path_tmp, fields, match):
     header = MD5_HEADER.replace('["md5","path","size"]', fields)
     path = write_inventory_text(path_tmp, header)
-    with pytest.raises(ValueError, match=match):
+    with pytest.raises(InventoryError, match=match):
         read_records(path)
 
 
@@ -766,7 +783,7 @@ def test_read_header_fields(path_tmp, fields, match):
 def test_read_record_keys(path_tmp, record):
     path = write_inventory_text(path_tmp, MD5_HEADER + record + "\n")
     with pytest.raises(
-        ValueError, match="line 2 is not a JSON object with the keys md5, path, size"
+        InventoryError, match="line 2 is not a JSON object with the keys md5, path, size"
     ):
         read_records(path)
 
@@ -777,7 +794,9 @@ def test_read_record_keys(path_tmp, record):
 )
 def test_read_link_keys(path_tmp, record):
     path = write_inventory_text(path_tmp, MD5_HEADER + record + "\n")
-    with pytest.raises(ValueError, match="line 2 is a link without exactly the keys link, path"):
+    with pytest.raises(
+        InventoryError, match="line 2 is a link without exactly the keys link, path"
+    ):
         read_records(path)
 
 
@@ -785,7 +804,7 @@ def test_read_link_keys(path_tmp, record):
 def test_read_link_target(path_tmp, target):
     record = json.dumps({"link": target, "path": "a.txt"})
     path = write_inventory_text(path_tmp, MD5_HEADER + record + "\n")
-    with pytest.raises(ValueError, match="link target on line 2 is not a non-empty string"):
+    with pytest.raises(InventoryError, match="link target on line 2 is not a non-empty string"):
         read_records(path)
 
 
@@ -812,7 +831,7 @@ def test_read_link_target(path_tmp, target):
 def test_read_record_path(path_tmp, value, match):
     record = json.dumps({"md5": MD5_AAA, "path": value, "size": 4})
     path = write_inventory_text(path_tmp, MD5_HEADER + record + "\n")
-    with pytest.raises(ValueError, match=f"the path on line 2 {match}"):
+    with pytest.raises(InventoryError, match=f"the path on line 2 {match}"):
         read_records(path)
 
 
@@ -828,7 +847,7 @@ def test_read_record_digest(path_tmp, value):
     """A digest in uppercase would never match the one of Zenodo, so it is refused."""
     record = json.dumps({"md5": value, "path": "a.txt", "size": 4})
     path = write_inventory_text(path_tmp, MD5_HEADER + record + "\n")
-    with pytest.raises(ValueError, match="does not have 32 lowercase hexadecimal digits"):
+    with pytest.raises(InventoryError, match="does not have 32 lowercase hexadecimal digits"):
         read_records(path)
 
 
@@ -836,7 +855,7 @@ def test_read_record_digest(path_tmp, value):
 def test_read_record_size(path_tmp, value):
     record = json.dumps({"md5": MD5_AAA, "path": "a.txt", "size": value})
     path = write_inventory_text(path_tmp, MD5_HEADER + record + "\n")
-    with pytest.raises(ValueError, match="the size on line 2 is not a non-negative int"):
+    with pytest.raises(InventoryError, match="the size on line 2 is not a non-negative int"):
         read_records(path)
 
 
@@ -845,7 +864,7 @@ def test_read_record_mode(path_tmp, value):
     header = MD5_HEADER.replace('"md5",', '"md5","mode",')
     record = json.dumps({"md5": MD5_AAA, "mode": value, "path": "a.txt", "size": 4})
     path = write_inventory_text(path_tmp, header + record + "\n")
-    with pytest.raises(ValueError, match="the mode on line 2 does not have the form rw-r--r--"):
+    with pytest.raises(InventoryError, match="the mode on line 2 does not have the form rw-r--r--"):
         read_records(path)
 
 
@@ -856,27 +875,27 @@ def test_read_record_line_number(path_tmp):
     with open_inventory(path) as reader:
         records = iter(reader)
         assert next(records) == FileRecord("a.txt", MD5_AAA, 4)
-        with pytest.raises(ValueError, match="digest on line 3 does not have"):
+        with pytest.raises(InventoryError, match="digest on line 3 does not have"):
             next(records)
 
 
 def test_read_duplicate_path(path_tmp):
     record = json.dumps({"md5": MD5_AAA, "path": "a.txt", "size": 4})
     path = write_inventory_text(path_tmp, MD5_HEADER + record + "\n" + record + "\n")
-    with pytest.raises(ValueError, match=r"line 3 repeats the path 'a\.txt'"):
+    with pytest.raises(InventoryError, match=r"line 3 repeats the path 'a\.txt'"):
         read_records(path)
 
 
 def test_read_missing_newline(path_tmp):
     record = json.dumps({"md5": MD5_AAA, "path": "a.txt", "size": 4})
     path = write_inventory_text(path_tmp, MD5_HEADER + record)
-    with pytest.raises(ValueError, match="line 2 does not end with a newline"):
+    with pytest.raises(InventoryError, match="line 2 does not end with a newline"):
         read_records(path)
 
 
 def test_read_blank_line(path_tmp):
     path = write_inventory_text(path_tmp, MD5_HEADER + "\n")
-    with pytest.raises(ValueError, match="line 2 is not valid JSON"):
+    with pytest.raises(InventoryError, match="line 2 is not valid JSON"):
         read_records(path)
 
 

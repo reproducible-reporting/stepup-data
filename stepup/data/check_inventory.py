@@ -8,6 +8,7 @@ from collections.abc import Sequence
 
 from stepup.core.api import amend
 from stepup.core.exceptions import PathError
+from stepup.core.extapi import console_script
 from stepup.core.path import Path, StrPath, check_suffix
 
 from .inventory import check_record, compute_record, open_inventory
@@ -15,6 +16,7 @@ from .inventory import check_record, compute_record, open_inventory
 __all__ = ("main",)
 
 
+@console_script("sd-check-inventory")
 def main(argv: Sequence[str] | None = None) -> None:
     """Run the `sd-check-inventory` console script."""
     args = parse_args(argv)
@@ -55,7 +57,7 @@ def check_inventory(path_inventory: StrPath):
     ------
     PathError
         When `path_inventory` does not have the suffix `.jsonl`.
-    ValueError
+    InventoryError
         When the inventory cannot be read or when a file differs from its record.
     """
     path_inventory = Path(path_inventory)

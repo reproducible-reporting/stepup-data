@@ -62,10 +62,11 @@ from rich.console import Console
 from rich.json import JSON
 
 from stepup.core.api import amend, is_offline
-from stepup.core.exceptions import PathError
+from stepup.core.exceptions import PathError, ReportedError
+from stepup.core.extapi import console_script
 from stepup.core.path import Path, lower_suffix
 from stepup.core.utils import open_regular_file
-from stepup.data.inventory import LinkRecord, open_inventory
+from stepup.data.inventory import InventoryError, LinkRecord, open_inventory
 from stepup.data.zenodo_paths import CONFIG_FORMATS, check_sync_zenodo_paths
 
 __all__ = ("main",)
@@ -101,7 +102,7 @@ class UploadFile:
 # Comparison is left to `Exception`, which compares by identity,
 # because two errors that happen to carry the same message are not the same error.
 @attrs.define(eq=False)
-class RESTError(Exception):
+class RESTError(ReportedError):
     """Raised when a REST API call is not successful."""
 
     message: str = attrs.field()
@@ -114,11 +115,10 @@ class RESTError(Exception):
         return self.message
 
 
-class ZenodoError(Exception):
+class ZenodoError(ReportedError):
     """Raised when something must be corrected before the dataset can be synchronized.
 
-    The message is the complete diagnosis,
-    so `sd-sync-zenodo` reports it without a traceback and exits with a nonzero status.
+    The message is the complete diagnosis.
     """
 
 
@@ -1344,28 +1344,11 @@ so a token of the other instance looks like a token without the right scopes.
 """
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Run the `sd-sync-zenodo` console script.
-
-    Returns
-    -------
-    returncode
-        Zero when the synchronization succeeded,
-        one when the user has to correct something or when Zenodo refused a request.
-    """
+@console_script("sd-sync-zenodo")
+def main(argv: Sequence[str] | None = None) -> None:
+    """Run the `sd-sync-zenodo` console script."""
     args = parse_args(argv)
-    try:
-        _run(args)
-    except (ZenodoError, RESTError) as exc:
-        print(str(exc), file=sys.stderr)
-        return 1
-    except cattrs.BaseValidationError as exc:
-        # Report what is wrong with each value instead of the nested exception group,
-        # of which most frames sit in the structuring code that cattrs generates.
-        for line in cattrs.transform_error(exc, repr(str(args.config)), _format_error):
-            print(line, file=sys.stderr)
-        return 1
-    return 0
+    _run(args)
 
 
 def _run(args: argparse.Namespace):
@@ -1380,7 +1363,7 @@ def _run(args: argparse.Namespace):
     data = _load_config_data(args.config)
     _check_outdated_config(data, args.config)
     _check_endpoint_present(data, args.config)
-    config = _make_converter().structure(data, Config)
+    config = _structure_config(data, args.config)
     description = _load_description(args.description)
     files = _load_files(args.inventory)
 
@@ -1412,6 +1395,25 @@ def _run(args: argparse.Namespace):
             raise
         hint = ACCESS_DENIED_HINT.format(host=urlparse(config.endpoint).hostname)
         raise ZenodoError(f"{exc}\n{hint}") from exc
+
+
+def _structure_config(data: dict[str, Any], config_path: Path) -> Config:
+    """Convert the data of the config file into a `Config`.
+
+    Raises
+    ------
+    ZenodoError
+        When values in the config file are missing or invalid.
+        The message lists every problem on a line of its own.
+    """
+    try:
+        return _make_converter().structure(data, Config)
+    except cattrs.BaseValidationError as exc:
+        # Report what is wrong with each value instead of the nested exception group,
+        # of which most frames sit in the structuring code that cattrs generates.
+        lines = cattrs.transform_error(exc, repr(str(config_path)), _format_error)
+        problems = "".join(f"\n  {line}" for line in lines)
+        raise ZenodoError(f"The config file {config_path} cannot be used:{problems}") from exc
 
 
 def _load_files(path_inventory: Path) -> list[UploadFile]:
@@ -1447,7 +1449,7 @@ def _load_files(path_inventory: Path) -> list[UploadFile]:
                         "which cannot be uploaded, because Zenodo has no symbolic links."
                     )
                 files.append(UploadFile((root / record.path).normpath(), record.digest))
-    except ValueError as exc:
+    except InventoryError as exc:
         raise ZenodoError(
             f"{exc} The inventory is the third argument of `sd-sync-zenodo`, "
             "after the config file and the description."

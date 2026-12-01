@@ -12,6 +12,7 @@ from collections.abc import Sequence
 
 from stepup.core.api import amend, glob
 from stepup.core.exceptions import PathError, StepUpError
+from stepup.core.extapi import console_script
 from stepup.core.nglob import NamedGlob, has_any_wildcards
 from stepup.core.path import Path, StrPath, check_suffix, to_slash
 from stepup.core.platform.oscompat import file_modes_available
@@ -29,31 +30,20 @@ from .inventory import (
 __all__ = ("main", "write_inventory")
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Run the `sd-make-inventory` console script.
-
-    Returns
-    -------
-    returncode
-        Zero when the inventory was written,
-        one when the files cannot be selected or when one of them cannot be listed.
-    """
+@console_script("sd-make-inventory")
+def main(argv: Sequence[str] | None = None) -> None:
+    """Run the `sd-make-inventory` console script."""
     args = parse_args(argv)
     hash_algo = None if args.hash_algo == "none" else args.hash_algo
-    try:
-        paths = select_paths(
-            args.paths,
-            args.patterns,
-            args.exclude,
-            args.dest,
-            info_inp=args.info_inp,
-            info_out=args.info_out,
-        )
-        write_inventory(args.dest, paths, hash_algo=hash_algo, mode=args.mode)
-    except StepUpError as exc:
-        print(f"sd-make-inventory: error: {exc}", file=sys.stderr)
-        return 1
-    return 0
+    paths = select_paths(
+        args.paths,
+        args.patterns,
+        args.exclude,
+        args.dest,
+        info_inp=args.info_inp,
+        info_out=args.info_out,
+    )
+    write_inventory(args.dest, paths, hash_algo=hash_algo, mode=args.mode)
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
@@ -285,6 +275,9 @@ def write_inventory(
     PathError
         When `path_out` does not have the suffix `.jsonl`,
         or when `do_amend` is `True` and one of `paths` is a directory.
+    InventoryError
+        When one of `paths` cannot be recorded in the inventory,
+        e.g. because it does not exist.
     """
     path_out = Path(path_out)
     check_suffix(path_out, ".jsonl", "path_out")

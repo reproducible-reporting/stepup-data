@@ -18,6 +18,7 @@ from typing import Any, BinaryIO
 
 import attrs
 
+from stepup.core.exceptions import NotARegularFileError, ReportedError
 from stepup.core.path import Path, StrPath
 from stepup.core.platform.oscompat import file_modes_available
 from stepup.core.utils import open_regular_file
@@ -26,6 +27,7 @@ __all__ = (
     "DEFAULT_HASH_ALGO",
     "HASH_ALGOS",
     "FileRecord",
+    "InventoryError",
     "InventoryHeader",
     "InventoryReader",
     "LinkRecord",
@@ -73,6 +75,15 @@ e.g. a data file given where the inventory belongs, which is then rejected witho
 
 MODE_PATTERN = re.compile("[r-][w-][xsS-][r-][w-][xsS-][r-][w-][xtT-]")
 """The permission bits of a file, as formatted by `stat.filemode` without the file type."""
+
+
+class InventoryError(ReportedError, ValueError):
+    """An inventory cannot be used, or a file differs from its record in an inventory.
+
+    The message is the complete diagnosis.
+    `ValueError` is kept in the bases so that existing `except ValueError` code
+    keeps catching these errors.
+    """
 
 
 @attrs.define(frozen=True)
@@ -159,21 +170,30 @@ def compute_record(
 
     Raises
     ------
-    NotARegularFileError
-        When the file is neither a regular file nor a symbolic link, e.g. a directory or a FIFO.
+    InventoryError
+        When the file does not exist,
+        when it is neither a regular file nor a symbolic link, e.g. a directory or a FIFO,
+        or when its path relative to `root` cannot be stored in an inventory.
     """
     path = Path(path)
     relpath = str(path.relpath(root).normpath())
     reason = _check_record_path(relpath)
     if reason is not None:
-        raise ValueError(f"Cannot write {path} in an inventory, because its path {reason}.")
-    if stat.S_ISLNK(path.stat(follow_symlinks=False).st_mode):
+        raise InventoryError(f"Cannot write {path} in an inventory, because its path {reason}.")
+    try:
+        st_mode = path.stat(follow_symlinks=False).st_mode
+    except FileNotFoundError as exc:
+        raise InventoryError(f"The file {path} does not exist.") from exc
+    if stat.S_ISLNK(st_mode):
         return LinkRecord(relpath, str(path.readlink()))
-    with open(path, "rb", opener=open_regular_file) as fh:
-        st = os.fstat(fh.fileno())
-        digest = None
-        if hash_algo is not None:
-            digest = hashlib.file_digest(fh, hash_algo).hexdigest()
+    try:
+        with open(path, "rb", opener=open_regular_file) as fh:
+            st = os.fstat(fh.fileno())
+            digest = None
+            if hash_algo is not None:
+                digest = hashlib.file_digest(fh, hash_algo).hexdigest()
+    except NotARegularFileError as exc:
+        raise InventoryError(str(exc)) from exc
     return FileRecord(relpath, digest, st.st_size, stat.filemode(st.st_mode)[1:] if mode else None)
 
 
@@ -188,25 +208,26 @@ def check_record(new: Record, ref: Record):
 
     Raises
     ------
-    TypeError
-        When one is a symbolic link and the other is not.
-    ValueError
-        When the size, the digest, the permission bits or the link target differ.
+    InventoryError
+        When one is a symbolic link and the other is not,
+        or when the size, the digest, the permission bits or the link target differ.
     """
     if isinstance(ref, LinkRecord):
         if not isinstance(new, LinkRecord):
-            raise TypeError(f"Expected a symbolic link but got a regular file: {ref.path}")
+            raise InventoryError(f"Expected a symbolic link but got a regular file: {ref.path}")
         if new.target != ref.target:
-            raise ValueError(f"Link target should be {ref.target} but got {new.target}: {ref.path}")
+            raise InventoryError(
+                f"Link target should be {ref.target} but got {new.target}: {ref.path}"
+            )
         return
     if not isinstance(new, FileRecord):
-        raise TypeError(f"Expected a regular file but got a symbolic link: {ref.path}")
+        raise InventoryError(f"Expected a regular file but got a symbolic link: {ref.path}")
     if new.size != ref.size:
-        raise ValueError(f"File size should be {ref.size} but got {new.size}: {ref.path}")
+        raise InventoryError(f"File size should be {ref.size} but got {new.size}: {ref.path}")
     if ref.mode is not None and file_modes_available() and new.mode != ref.mode:
-        raise ValueError(f"File mode should be {ref.mode} but got {new.mode}: {ref.path}")
+        raise InventoryError(f"File mode should be {ref.mode} but got {new.mode}: {ref.path}")
     if ref.digest is not None and new.digest != ref.digest:
-        raise ValueError(f"File digest mismatch: {ref.path}")
+        raise InventoryError(f"File digest mismatch: {ref.path}")
 
 
 def _dump_line(data: dict[str, Any]) -> str:
@@ -265,7 +286,7 @@ class InventoryReader:
 
         Raises
         ------
-        ValueError
+        InventoryError
             When a line is not a valid record, or when two records have the same path.
         """
         seen = set()
@@ -302,7 +323,7 @@ def open_inventory(path_inventory: StrPath) -> Iterator[InventoryReader]:
 
     Raises
     ------
-    ValueError
+    InventoryError
         When the file does not exist or when it is not an inventory in a supported version.
         The message is the complete diagnosis.
 
@@ -316,7 +337,7 @@ def open_inventory(path_inventory: StrPath) -> Iterator[InventoryReader]:
     """
     path_inventory = Path(path_inventory)
     if not path_inventory.is_file():
-        raise ValueError(
+        raise InventoryError(
             f"The inventory {path_inventory} does not exist. Write it with `sd-make-inventory`."
         )
     with open(path_inventory, "rb") as fh:
@@ -386,7 +407,7 @@ def _load_header(path_inventory: Path, data: Any) -> InventoryHeader:
         )
     version = data.get("version")
     if type(version) is not int or version != INVENTORY_VERSION:
-        raise ValueError(
+        raise InventoryError(
             f"The inventory {path_inventory} has version {version!r}, "
             f"while this version of StepUp Data reads version {INVENTORY_VERSION!r}. "
             "Write it again with `sd-make-inventory`."
@@ -510,13 +531,13 @@ def _check_record_path(path: Any) -> str | None:
     return None
 
 
-def _not_an_inventory(path_inventory: Path, reason: str) -> ValueError:
+def _not_an_inventory(path_inventory: Path, reason: str) -> InventoryError:
     """Create the error for a file that is not an inventory in the current format.
 
     The message does not suggest writing the inventory to the same path,
     because the file may well be a data file that was given where the inventory belongs.
     """
-    return ValueError(
+    return InventoryError(
         f"The file {path_inventory} is not an inventory written by `sd-make-inventory`, "
         f"because {reason}."
     )

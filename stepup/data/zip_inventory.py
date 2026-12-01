@@ -12,9 +12,11 @@ from collections.abc import Sequence
 
 from stepup.core.api import amend
 from stepup.core.exceptions import PathError
+from stepup.core.extapi import console_script
 from stepup.core.path import Path, StrPath, check_suffix, make_path_out, to_slash
 
 from .inventory import (
+    InventoryError,
     LinkRecord,
     check_record,
     compute_record,
@@ -36,6 +38,7 @@ so storing one fixed mode makes the ZIP file independent of the platform.
 """
 
 
+@console_script("sd-zip-inventory")
 def main(argv: Sequence[str] | None = None) -> None:
     """Run the `sd-zip-inventory` console script."""
     args = parse_args(argv)
@@ -137,7 +140,7 @@ def zip_inventory(path_inventory: StrPath, path_zip: StrPath):
     PathError
         When `path_inventory` does not have the suffix `.jsonl`,
         or when `path_zip` does not have the suffix `.zip`.
-    ValueError
+    InventoryError
         When a file differs from its record,
         or when a record has a path outside the directory of the inventory.
     """
@@ -152,7 +155,7 @@ def zip_inventory(path_inventory: StrPath, path_zip: StrPath):
         refs = list(reader)
     for ref in refs:
         if ref.path == ".." or ref.path.startswith("../"):
-            raise ValueError(
+            raise InventoryError(
                 f"Cannot zip {ref.path} from {path_inventory}, "
                 "because it is outside the directory of the inventory."
             )

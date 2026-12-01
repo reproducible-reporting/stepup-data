@@ -970,7 +970,7 @@ def test_main_dry_run(tmp_path, monkeypatch, capsys):
     path = tmp_path / "sync_zenodo.yaml"
     path.write_text(CONFIG_YAML, encoding="utf-8", newline="\n")
     args = [str(path), _write_description(tmp_path), _write_inventory(tmp_path)]
-    assert main([*args, "--dry-run"]) == 0
+    main([*args, "--dry-run"])
     out = capsys.readouterr().out
     # Pop the first line, which is just a message explaining the output below.
     out = out[out.find("{") :]
@@ -994,7 +994,8 @@ def test_main_empty_inventory(tmp_path, monkeypatch, capsys, args):
 
     monkeypatch.setattr(ZenodoWrapper, "__init__", fail)
     inventory = _write_inventory(tmp_path, [])
-    assert main([str(path), _write_description(tmp_path), inventory, *args]) == 1
+    with pytest.raises(SystemExit, match=r"^1$"):
+        main([str(path), _write_description(tmp_path), inventory, *args])
     captured = capsys.readouterr()
     assert "lists no files" in captured.err
     assert "metadata only" in captured.err
@@ -1009,7 +1010,7 @@ def test_main_dry_run_files(tmp_path, monkeypatch, capsys):
     (tmp_path / "sub").mkdir()
     files = [_local_file(tmp_path, "sub/two.txt", "bye"), _local_file(tmp_path, "one.txt", "hi")]
     args = [str(path), _write_description(tmp_path), _write_inventory(tmp_path, files)]
-    assert main([*args, "--dry-run"]) == 0
+    main([*args, "--dry-run"])
     out = capsys.readouterr().out
     payload = json.loads(out[out.find("{") :])
     assert payload["files"] == {
@@ -1033,9 +1034,13 @@ def test_main_invalid_config(tmp_path, monkeypatch, capsys):
         newline="\n",
     )
     args = [str(path), _write_description(tmp_path), _write_inventory(tmp_path)]
-    assert main([*args, "--dry-run"]) == 1
+    with pytest.raises(SystemExit, match=r"^1$"):
+        main([*args, "--dry-run"])
     captured = capsys.readouterr()
     assert captured.out == ""
+    assert captured.err.startswith(
+        f"sd-sync-zenodo: error: The config file {path} cannot be used:\n"
+    )
     # The message is reproduced verbatim, so `rich` does not wrap it at eighty columns.
     assert "Expected a string, got float: 1.0. Enclose the value in quotes" in captured.err
     assert "metadata.publisher" in captured.err
@@ -1054,7 +1059,8 @@ def test_main_user_error(tmp_path, monkeypatch, capsys, description, expected):
     monkeypatch.chdir(tmp_path)
     path = tmp_path / "sync_zenodo.yaml"
     path.write_text(CONFIG_YAML, encoding="utf-8", newline="\n")
-    assert main([str(path), description, _write_inventory(tmp_path), "--dry-run"]) == 1
+    with pytest.raises(SystemExit, match=r"^1$"):
+        main([str(path), description, _write_inventory(tmp_path), "--dry-run"])
     captured = capsys.readouterr()
     assert expected in captured.err
     assert "Traceback" not in captured.err
@@ -1069,7 +1075,8 @@ def test_main_short_description(tmp_path, monkeypatch, capsys, name, content):
     path_description = tmp_path / name
     path_description.write_text(content, encoding="utf-8", newline="\n")
     args = [str(path), str(path_description), _write_inventory(tmp_path)]
-    assert main([*args, "--dry-run"]) == 1
+    with pytest.raises(SystemExit, match=r"^1$"):
+        main([*args, "--dry-run"])
     captured = capsys.readouterr()
     assert "holds too little text" in captured.err
     assert "Traceback" not in captured.err
@@ -1087,8 +1094,10 @@ def test_main_rest_error(tmp_path, monkeypatch, capsys):
         raise RESTError("Failed POST https://zenodo.org/api/records: 400")
 
     monkeypatch.setattr(ZenodoWrapper, "create_new_record", fail)
-    assert main([str(path), _write_description(tmp_path), _write_inventory(tmp_path)]) == 1
-    assert "Failed POST" in capsys.readouterr().err
+    with pytest.raises(SystemExit, match=r"^1$"):
+        main([str(path), _write_description(tmp_path), _write_inventory(tmp_path)])
+    err = capsys.readouterr().err
+    assert err == "sd-sync-zenodo: error: Failed POST https://zenodo.org/api/records: 400\n"
 
 
 def test_metadata_creators_required():
@@ -1741,7 +1750,7 @@ SOFT_ERRORS = [
 """Soft errors as Zenodo lists them in a successful response to a metadata update."""
 
 
-def _main_with_fake_zenodo(tmp_path, monkeypatch, zenodo: _FakeZenodo) -> int:
+def _main_with_fake_zenodo(tmp_path, monkeypatch, zenodo: _FakeZenodo):
     """Run `main` with `CONFIG_YAML` in `tmp_path`, sending the requests to `zenodo`."""
     monkeypatch.setenv("STEPUP_DATA_ZENODO_TOKEN", "token")
     monkeypatch.chdir(tmp_path)
@@ -1768,7 +1777,8 @@ def test_main_soft_errors_new_draft(tmp_path, monkeypatch, capsys):
     record = _v1_record(7, {}, is_published=False)
     record["errors"] = [{"field": "files.enabled", "messages": ["Missing uploaded files."]}]
     zenodo = _FakeZenodo(record, metadata_errors=SOFT_ERRORS)
-    assert _main_with_fake_zenodo(tmp_path, monkeypatch, zenodo) == 1
+    with pytest.raises(SystemExit, match=r"^1$"):
+        _main_with_fake_zenodo(tmp_path, monkeypatch, zenodo)
     assert ("update_metadata", "7", None) in zenodo.calls
     assert not any(call[0] == "publish_record" for call in zenodo.calls)
     stderr = capsys.readouterr().err
@@ -1782,7 +1792,8 @@ def test_main_soft_errors_republish(tmp_path, monkeypatch, capsys):
     (tmp_path / ".zenodo-record-id.txt").write_text("7\n", encoding="utf-8")
     record = _published(7, "1.0.0", {"one.txt": _md5("hello")})
     zenodo = _FakeZenodo(record, metadata_errors=SOFT_ERRORS)
-    assert _main_with_fake_zenodo(tmp_path, monkeypatch, zenodo) == 1
+    with pytest.raises(SystemExit, match=r"^1$"):
+        _main_with_fake_zenodo(tmp_path, monkeypatch, zenodo)
     assert ("update_metadata", "7", PUBLICATION_DATE) in zenodo.calls
     assert not any(call[0] == "publish_record" for call in zenodo.calls)
     _assert_soft_errors_reported(capsys.readouterr().err, "7")
@@ -2238,7 +2249,8 @@ def test_main_missing_file(tmp_path, monkeypatch, capsys, extra):
     path = tmp_path / "sync_zenodo.yaml"
     path.write_text(CONFIG_YAML, encoding="utf-8", newline="\n")
     path_inventory = _write_inventory(tmp_path, [UploadFile(tmp_path / "nope.txt", "0" * 32)])
-    assert main([str(path), _write_description(tmp_path), path_inventory, *extra]) == 1
+    with pytest.raises(SystemExit, match=r"^1$"):
+        main([str(path), _write_description(tmp_path), path_inventory, *extra])
     captured = capsys.readouterr()
     assert "do not exist" in captured.err
     assert "Traceback" not in captured.err
@@ -2308,7 +2320,7 @@ def _draft(checksums: dict[str, str | None]) -> dict:
 def test_sequence_first_build(monkeypatch):
     zenodo = _FakeZenodo()
     _use_fake_zenodo(monkeypatch, zenodo)
-    assert main(SYNC_ARGS) == 0
+    main(SYNC_ARGS)
     assert zenodo.calls == [
         ("create_new_record",),
         ("start_uploads", ["README.txt"]),
@@ -2324,7 +2336,7 @@ def test_sequence_nothing_changed(monkeypatch):
     Path(".zenodo-record-id.txt").write_text("7\n", encoding="utf-8")
     zenodo = _FakeZenodo(_draft({"README.txt": _md5("hello")}))
     _use_fake_zenodo(monkeypatch, zenodo)
-    assert main(SYNC_ARGS) == 0
+    main(SYNC_ARGS)
     assert zenodo.calls == [
         ("get_record", "7"),
         ("update_metadata", "7", None),
@@ -2339,7 +2351,7 @@ def test_sequence_local_file_changed(monkeypatch):
     _write_inventory_file("zenodo_inventory.jsonl", [UploadFile("README.txt", _md5("changed"))])
     zenodo = _FakeZenodo(_draft({"README.txt": _md5("hello")}))
     _use_fake_zenodo(monkeypatch, zenodo)
-    assert main(SYNC_ARGS) == 0
+    main(SYNC_ARGS)
     assert zenodo.calls == [
         ("get_record", "7"),
         ("delete_file", "README.txt"),
@@ -2369,7 +2381,7 @@ def test_sequence_draft_changed_by_hand(monkeypatch, checksums, uploads):
     Path(".zenodo-record-id.txt").write_text("7\n", encoding="utf-8")
     zenodo = _FakeZenodo(_draft(checksums))
     _use_fake_zenodo(monkeypatch, zenodo)
-    assert main(SYNC_ARGS) == 0
+    main(SYNC_ARGS)
     assert zenodo.calls == [
         ("get_record", "7"),
         *uploads,
@@ -2383,7 +2395,7 @@ def test_sequence_published_in_web_interface(monkeypatch):
     Path(".zenodo-record-id.txt").write_text("7\n", encoding="utf-8")
     zenodo = _FakeZenodo(_published(7, "1.0.0", {"README.txt": _md5("hello")}))
     _use_fake_zenodo(monkeypatch, zenodo)
-    assert main(SYNC_ARGS) == 0
+    main(SYNC_ARGS)
     assert zenodo.calls == [
         ("get_record", "7"),
         ("get_versions", "7"),
@@ -2399,7 +2411,8 @@ def test_sequence_published_changed_locally(monkeypatch, capsys):
     Path(".zenodo-record-id.txt").write_text("7\n", encoding="utf-8")
     zenodo = _FakeZenodo(_published(7, "1.0.0", {"README.txt": _md5("bye")}))
     _use_fake_zenodo(monkeypatch, zenodo)
-    assert main(SYNC_ARGS) == 1
+    with pytest.raises(SystemExit, match=r"^1$"):
+        main(SYNC_ARGS)
     assert "MD5 checksum mismatch for README.txt (1.0.0, published)" in capsys.readouterr().err
     assert ("publish_record", "7") not in zenodo.calls
 
@@ -2415,7 +2428,8 @@ def test_sequence_unreachable(monkeypatch, capsys):
 
     zenodo.get_record = fail
     _use_fake_zenodo(monkeypatch, zenodo)
-    assert main(SYNC_ARGS) == 1
+    with pytest.raises(SystemExit, match=r"^1$"):
+        main(SYNC_ARGS)
     assert "Connection refused" in capsys.readouterr().err
 
 
@@ -2433,7 +2447,8 @@ def test_sequence_access_denied(monkeypatch, capsys, status_code, hinted):
 
     zenodo.create_new_record = fail
     _use_fake_zenodo(monkeypatch, zenodo)
-    assert main(SYNC_ARGS) == 1
+    with pytest.raises(SystemExit, match=r"^1$"):
+        main(SYNC_ARGS)
     err = capsys.readouterr().err
     assert "Failed POST https://zenodo.org/api/records" in err
     assert ("Zenodo at zenodo.org denied access" in err) == hinted
@@ -2447,7 +2462,8 @@ def test_main_endpoint_missing(monkeypatch, capsys, extra):
     text = CONFIG_YAML.replace("endpoint: https://zenodo.org/api\n", "")
     Path("sync_zenodo.yaml").write_text(text, encoding="utf-8")
     endpoints = _use_fake_zenodo(monkeypatch, _FakeZenodo())
-    assert main([*SYNC_ARGS, *extra]) == 1
+    with pytest.raises(SystemExit, match=r"^1$"):
+        main([*SYNC_ARGS, *extra])
     captured = capsys.readouterr()
     assert captured.out == ""
     assert "has no 'endpoint' field" in captured.err
@@ -2468,7 +2484,7 @@ def test_sequence_without_token(monkeypatch, capsys, token, expected):
     else:
         monkeypatch.setenv("STEPUP_DATA_ZENODO_TOKEN", token)
     endpoints = _use_fake_zenodo(monkeypatch, _FakeZenodo())
-    assert main(SYNC_ARGS) == 0
+    main(SYNC_ARGS)
     assert (
         f"The STEPUP_DATA_ZENODO_TOKEN environment variable {expected}." in capsys.readouterr().out
     )
@@ -2483,7 +2499,7 @@ def test_sequence_offline(monkeypatch, capsys, token):
     if token is None:
         monkeypatch.delenv("STEPUP_DATA_ZENODO_TOKEN")
     endpoints = _use_fake_zenodo(monkeypatch, _FakeZenodo())
-    assert main(SYNC_ARGS) == 0
+    main(SYNC_ARGS)
     out = capsys.readouterr().out
     assert "The build is offline (STEPUP_BUILD_OFFLINE=1)." in out
     assert "STEPUP_DATA_ZENODO_TOKEN" not in out
@@ -2496,7 +2512,7 @@ def test_sequence_online_explicitly(monkeypatch):
     monkeypatch.setenv("STEPUP_BUILD_OFFLINE", "0")
     zenodo = _FakeZenodo()
     _use_fake_zenodo(monkeypatch, zenodo)
-    assert main(SYNC_ARGS) == 0
+    main(SYNC_ARGS)
     assert zenodo.calls[0] == ("create_new_record",)
 
 
@@ -2512,7 +2528,8 @@ def test_sequence_offline_description_in_config(monkeypatch, capsys):
     )
     Path("sync_zenodo.yaml").write_text(text, encoding="utf-8")
     endpoints = _use_fake_zenodo(monkeypatch, _FakeZenodo())
-    assert main(SYNC_ARGS) == 1
+    with pytest.raises(SystemExit, match=r"^1$"):
+        main(SYNC_ARGS)
     err = capsys.readouterr().err
     assert "metadata" in err
     assert "description" in err
@@ -2526,7 +2543,8 @@ def test_sequence_invalid_inventory_before_early_exit(monkeypatch, capsys, env):
     for name, value in env.items():
         monkeypatch.setenv(name, value)
     Path("zenodo_inventory.jsonl").write_text("{}", encoding="utf-8")
-    assert main(SYNC_ARGS) == 1
+    with pytest.raises(SystemExit, match=r"^1$"):
+        main(SYNC_ARGS)
     assert "is not an inventory written by" in capsys.readouterr().err
 
 
@@ -2535,7 +2553,8 @@ def test_sequence_by_hand_stale_inventory(monkeypatch, capsys):
     """A run by hand after a local change without a new inventory stops before contacting Zenodo."""
     Path("README.txt").write_text("changed", encoding="utf-8")
     endpoints = _use_fake_zenodo(monkeypatch, _FakeZenodo())
-    assert main(BY_HAND_ARGS) == 1
+    with pytest.raises(SystemExit, match=r"^1$"):
+        main(BY_HAND_ARGS)
     err = capsys.readouterr().err
     assert "The file README.txt has changed after the inventory zenodo_inventory.jsonl" in err
     assert "`stepup build`" in err
@@ -2549,7 +2568,7 @@ def test_sequence_by_hand_up_to_date(monkeypatch):
     Path(".zenodo-record-id.txt").write_text("7\n", encoding="utf-8")
     zenodo = _FakeZenodo(_draft({"README.txt": _md5("hello")}))
     _use_fake_zenodo(monkeypatch, zenodo)
-    assert main(BY_HAND_ARGS) == 0
+    main(BY_HAND_ARGS)
     assert zenodo.calls == [
         ("get_record", "7"),
         ("update_metadata", "7", None),
@@ -2560,7 +2579,7 @@ def test_sequence_by_hand_up_to_date(monkeypatch):
 def test_sequence_dry_run_skips_md5_check(monkeypatch, capsys):
     """A dry run reads the inventory but checks no MD5 checksums."""
     Path("README.txt").write_text("changed", encoding="utf-8")
-    assert main([*BY_HAND_ARGS, "--dry-run"]) == 0
+    main([*BY_HAND_ARGS, "--dry-run"])
     assert '"default_preview": "README.txt"' in capsys.readouterr().out
 
 
@@ -2636,7 +2655,7 @@ def test_sequence_amend_before_early_exit(monkeypatch, amended, env, extra):
             monkeypatch.setenv(name, value)
     Path(".zenodo-record-id.txt").write_text("7\n", encoding="utf-8")
     _use_fake_zenodo(monkeypatch, _FakeZenodo(_draft({"README.txt": _md5("hello")})))
-    assert main([*SYNC_ARGS, *extra]) == 0
+    main([*SYNC_ARGS, *extra])
     assert amended == [[Path("README.txt")]]
 
 
@@ -2663,7 +2682,8 @@ def test_sequence_md5_required(monkeypatch, capsys, algorithm, found):
     """An inventory with other digests is refused, because Zenodo reports MD5 checksums."""
     write_inventory("zenodo_inventory.jsonl", ["README.txt"], hash_algo=algorithm, do_amend=False)
     endpoints = _use_fake_zenodo(monkeypatch, _FakeZenodo())
-    assert main([*SYNC_ARGS, "--dry-run"]) == 1
+    with pytest.raises(SystemExit, match=r"^1$"):
+        main([*SYNC_ARGS, "--dry-run"])
     err = capsys.readouterr().err
     assert f"has {found}," in err
     assert "`sd-make-inventory --hash-algo md5`" in err
@@ -2677,7 +2697,8 @@ def test_sequence_link_refused(monkeypatch, capsys):
     Path("README.md").symlink_to("README.txt")
     write_inventory("zenodo_inventory.jsonl", ["README.txt", "README.md"], do_amend=False)
     endpoints = _use_fake_zenodo(monkeypatch, _FakeZenodo())
-    assert main([*SYNC_ARGS, "--dry-run"]) == 1
+    with pytest.raises(SystemExit, match=r"^1$"):
+        main([*SYNC_ARGS, "--dry-run"])
     err = capsys.readouterr().err
     assert "lists the symbolic link README.md" in err
     assert endpoints == []
@@ -2691,11 +2712,12 @@ def test_sequence_paths_relative_to_inventory(monkeypatch, capsys, amended):
     write_inventory("data/zenodo_inventory.jsonl", ["data/one.txt", "README.txt"], do_amend=False)
     args = ["sync_zenodo.yaml", "zenodo_description.md", "data/zenodo_inventory.jsonl"]
     Path("README.txt").write_text("changed", encoding="utf-8")
-    assert main(args) == 1
+    with pytest.raises(SystemExit, match=r"^1$"):
+        main(args)
     assert "The file README.txt has changed" in capsys.readouterr().err
     assert amended == [[Path("data/one.txt"), Path("README.txt")]]
     write_inventory("data/zenodo_inventory.jsonl", ["data/one.txt", "README.txt"], do_amend=False)
-    assert main([*args, "--dry-run"]) == 0
+    main([*args, "--dry-run"])
     out = capsys.readouterr().out
     payload = json.loads(out[out.find("{") :])
     assert payload["files"]["default_preview"] == "one.txt"
@@ -2707,7 +2729,8 @@ def test_sequence_same_name(monkeypatch, capsys):
     Path("data").mkdir()
     Path("data/README.txt").write_text("other", encoding="utf-8")
     write_inventory("zenodo_inventory.jsonl", ["README.txt", "data/README.txt"], do_amend=False)
-    assert main([*SYNC_ARGS, "--dry-run"]) == 1
+    with pytest.raises(SystemExit, match=r"^1$"):
+        main([*SYNC_ARGS, "--dry-run"])
     err = capsys.readouterr().err
     assert "The inventory zenodo_inventory.jsonl cannot be used" in err
     assert "files must have different names" in err
@@ -2735,7 +2758,8 @@ def test_check_zenodo_limits_too_many():
 @pytest.mark.usefixtures("project")
 def test_sequence_inventory_missing(monkeypatch, capsys):
     Path("zenodo_inventory.jsonl").remove()
-    assert main([*SYNC_ARGS, "--dry-run"]) == 1
+    with pytest.raises(SystemExit, match=r"^1$"):
+        main([*SYNC_ARGS, "--dry-run"])
     err = capsys.readouterr().err
     assert "The inventory zenodo_inventory.jsonl does not exist" in err
     assert "`sd-make-inventory`" in err

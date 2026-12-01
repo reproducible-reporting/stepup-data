@@ -126,6 +126,34 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
   when a pattern matches no files, when the inventory would list itself
   or when a selected file is a directory.
   Status 2 is kept for invalid command-line arguments.
+- All console scripts report a failure that the user can fix without changing the script
+  as `<prog>: error: <message>` on standard error, with exit status 1 and without a traceback,
+  both in a step and when they are run by hand.
+  Examples are a missing or invalid inventory, a file that differs from its record,
+  a listed file that does not exist, an invalid configuration file of `sd-sync-zenodo`
+  and a request that Zenodo refuses.
+  Before, `sd-check-inventory` and `sd-zip-inventory` ended with a traceback in these cases,
+  and `sd-sync-zenodo` printed the message without the name of the script.
+  With `STEPUP_DEBUG=1`, the traceback is shown instead.
+  The scripts use `console_script()` of StepUp Core, as described in
+  [Errors](https://reproducible-reporting.github.io/stepup-core/extending/console_scripts/#errors).
+- `sd-sync-zenodo` lists the problems of an invalid configuration file under one heading,
+  which names the file.
+- The functions `main()` of `stepup.data.make_inventory` and `stepup.data.sync_zenodo`
+  return `None`, and raise `SystemExit` with code 1 when they report an error,
+  like the other console scripts.
+  Before, they returned the exit status.
+- `ZenodoError` and `RESTError` in `stepup.data.sync_zenodo` are subclasses of `ReportedError`
+  of StepUp Core.
+- **Breaking:** The functions of `stepup.data.inventory` raise an `InventoryError`,
+  a subclass of `ValueError` and of `ReportedError`,
+  when an inventory cannot be used or when a file differs from its record.
+  `check_record()` raises it instead of a `TypeError`
+  when a symbolic link is found where the record has a regular file, or vice versa.
+  `compute_record()` raises it instead of an `OSError`
+  for a file that does not exist or that is not a regular file or a symbolic link.
+  `zip_inventory()` in `stepup.data.zip_inventory` raises it for a record
+  outside the directory of the inventory.
 - `sd-sync-zenodo --help` lists `--no-check-md5` before `--verbose` and `--dry-run`,
   in the order of the arguments of [`sync_zenodo()`][stepup.data.api.sync_zenodo].
 
