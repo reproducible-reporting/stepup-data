@@ -26,11 +26,7 @@ from .inventory import (
     format_record,
 )
 
-__all__ = ("NO_HASH", "main", "write_inventory")
-
-
-NO_HASH = "none"
-"""The value of the option `--hash-algo` that leaves out the digests."""
+__all__ = ("main", "write_inventory")
 
 
 def main(argv: Sequence[str] | None = None):
@@ -96,10 +92,10 @@ def main(argv: Sequence[str] | None = None):
     parser.add_argument(
         "--hash-algo",
         dest="hash_algo",
-        choices=[*HASH_ALGOS, NO_HASH],
+        choices=[*HASH_ALGOS, "none"],
         default=DEFAULT_HASH_ALGO,
         help="The hash algorithm for the digests of the files. "
-        f"With {NO_HASH}, no digests are recorded and the contents of the files are not read. "
+        "With none, no digests are recorded and the contents of the files are not read. "
         "[default=%(default)s]",
     )
     parser.add_argument(
@@ -111,7 +107,7 @@ def main(argv: Sequence[str] | None = None):
     args = parser.parse_args(argv)
     if not (args.paths or args.patterns or args.info_inp or args.info_out):
         parser.error("At least one of --paths, --pattern, --info-inp or --info-out is needed.")
-    hash_algo = None if args.hash_algo == NO_HASH else args.hash_algo
+    hash_algo = None if args.hash_algo == "none" else args.hash_algo
     try:
         check_suffix(args.dest, ".jsonl", "dest")
         paths = select_paths(

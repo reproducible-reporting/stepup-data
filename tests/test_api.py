@@ -116,15 +116,17 @@ def test_make_inventory_options(run_calls: list[RunCall]):
 
 
 def test_make_inventory_no_hash(run_calls: list[RunCall]):
-    make_inventory("inventory.jsonl", paths="a.txt", hash_algo=None)
+    make_inventory("inventory.jsonl", paths="a.txt", hash_algo="none")
     assert [call.command for call in run_calls] == [
         "sd-make-inventory inventory.jsonl --paths a.txt --hash-algo=none",
     ]
 
 
-@pytest.mark.parametrize("hash_algo", ["MD5", "shake_128", "none"])
-def test_make_inventory_unknown_hash(run_calls: list[RunCall], hash_algo: str):
-    with pytest.raises(StepUpError, match=r"Unknown hash algorithm.*None or one of: .*md5.*sha256"):
+@pytest.mark.parametrize("hash_algo", ["MD5", "shake_128", "None", None])
+def test_make_inventory_unknown_hash(run_calls: list[RunCall], hash_algo: str | None):
+    with pytest.raises(
+        StepUpError, match=r"Unknown hash algorithm.*'none' for no digests or one of: .*md5.*sha256"
+    ):
         make_inventory("inventory.jsonl", paths="a.txt", hash_algo=hash_algo)
     assert run_calls == []
 

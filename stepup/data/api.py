@@ -11,7 +11,6 @@ from stepup.core.path import StrPath, check_suffix, coerce_paths, make_path_out
 from stepup.core.stepinfo import StepInfo
 
 from .inventory import DEFAULT_HASH_ALGO, HASH_ALGOS
-from .make_inventory import NO_HASH
 from .zenodo_paths import check_sync_zenodo_paths
 
 __all__ = ("make_inventory", "sync_zenodo", "zip_inventory")
@@ -25,7 +24,7 @@ def make_inventory(
     paths_info_inp: StrPath | Collection[StrPath] = (),
     paths_info_out: StrPath | Collection[StrPath] = (),
     exclude: str | Collection[str] = (),
-    hash_algo: str | None = DEFAULT_HASH_ALGO,
+    hash_algo: str = DEFAULT_HASH_ALGO,
     mode: bool = False,
     optional: bool = False,
     resources: dict[str, int] | str | None = None,
@@ -60,7 +59,7 @@ def make_inventory(
         The name of the `hashlib` algorithm for the digests of the files.
         The default, `md5`, is the one that Zenodo reports.
         Use `sha256` when deliberate tampering with the files must be detected.
-        With `None`, no digests are recorded and the contents of the files are not read,
+        With `"none"`, no digests are recorded and the contents of the files are not read,
         which saves time for large datasets,
         but then changes that keep the size of a file are not detected,
         and the inventory cannot be used by `sync_zenodo()`.
@@ -87,7 +86,7 @@ def make_inventory(
     PathError
         When `dest` does not have the suffix `.jsonl`.
     StepUpError
-        When `hash_algo` is neither `None` nor the name of a supported hash algorithm,
+        When `hash_algo` is neither `"none"` nor the name of a supported hash algorithm,
         when a pattern has no wildcards,
         or when `paths`, `patterns`, `paths_info_inp` and `paths_info_out` are all empty.
 
@@ -108,9 +107,10 @@ def make_inventory(
         paths_info_out = [subs_env(path) for path in coerce_paths(paths_info_out)]
         exclude = [subs_env(entry) for entry in exclude]
     check_suffix(dest, ".jsonl", "dest")
-    if not (hash_algo is None or hash_algo in HASH_ALGOS):
+    if not (hash_algo == "none" or hash_algo in HASH_ALGOS):
         raise StepUpError(
-            f"Unknown hash algorithm {hash_algo!r}. Use None or one of: {', '.join(HASH_ALGOS)}."
+            f"Unknown hash algorithm {hash_algo!r}. "
+            f"Use 'none' for no digests or one of: {', '.join(HASH_ALGOS)}."
         )
     if not (paths_inp or patterns or paths_info_inp or paths_info_out):
         raise StepUpError("At least one path, pattern or step info file must be given.")
@@ -128,9 +128,7 @@ def make_inventory(
     if len(paths_info_out) > 0:
         parts.append(f"--info-out {shq(paths_info_out)}")
     parts.extend(f"--exclude={shq(entry)}" for entry in exclude)
-    if hash_algo is None:
-        parts.append(f"--hash-algo={NO_HASH}")
-    elif hash_algo != DEFAULT_HASH_ALGO:
+    if hash_algo != DEFAULT_HASH_ALGO:
         parts.append(f"--hash-algo={shq(hash_algo)}")
     if mode:
         parts.append("--mode")

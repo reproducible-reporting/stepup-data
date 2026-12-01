@@ -54,6 +54,10 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
   It is still `md5`.
 - `make_inventory()` raises a `StepUpError` for an unknown `hash_algo`,
   instead of defining a step that fails.
+- `make_inventory()` writes an inventory without digests with `hash_algo="none"`,
+  the same value as `--hash-algo none` of `sd-make-inventory`, instead of `hash_algo=None`,
+  because `None` means "the default" for the arguments of other API functions.
+  `NO_HASH` of `stepup.data.make_inventory` is removed.
 - `make_inventory()` and `zip_inventory()` raise a `PathError`
   for an inventory without the suffix `.jsonl`,
   and `make_inventory()` raises a `StepUpError` for its other invalid arguments,

@@ -136,7 +136,7 @@ because the chance of an accidental collision is negligible with MD5 as well as 
 Use `--hash-algo sha256` when deliberate tampering with the files must be detected,
 because files with the same MD5 digest can be crafted on purpose.
 
-With `--hash-algo none`, or `hash_algo=None` in `make_inventory()`, no digests are recorded.
+With `--hash-algo none`, or `hash_algo="none"` in `make_inventory()`, no digests are recorded.
 The contents of the files are then never read,
 which saves a lot of time for large datasets or files on network storage.
 The price is that only the sizes, the permission bits and the link targets are checked,

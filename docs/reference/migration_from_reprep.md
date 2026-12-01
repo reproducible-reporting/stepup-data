@@ -145,7 +145,7 @@ See [Selecting Files](../tutorials/inventory_files.md#selecting-files) for the d
   and the options `--info-inp` and `--info-out` of `sd-make-inventory`,
   add the inputs or outputs listed in step info files,
   see [Files Listed in Step Info Files](../tutorials/inventory_files.md#files-listed-in-step-info-files).
-- `hash_algo=None` of `make_inventory()` and `--hash-algo none` of `sd-make-inventory`
+- `hash_algo="none"` of `make_inventory()` and `--hash-algo none` of `sd-make-inventory`
   write an inventory without digests, which is faster for large datasets.
   Such an inventory cannot be used by `sync_zenodo()`,
   and StepUp RepRep 4.2 cannot read it.
