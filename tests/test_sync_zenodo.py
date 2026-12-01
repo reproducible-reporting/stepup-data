@@ -1052,7 +1052,7 @@ def test_main_invalid_config(tmp_path, monkeypatch, capsys):
     captured = capsys.readouterr()
     assert captured.out == ""
     assert captured.err.startswith(
-        f"sd-sync-zenodo: error: The config file {path} cannot be used:\n"
+        f"sd-sync-zenodo: error: The config file {Path(path)} cannot be used:\n"
     )
     # The message is reproduced verbatim, so `rich` does not wrap it at eighty columns.
     assert "Expected a string, got float: 1.0. Enclose the value in quotes" in captured.err
