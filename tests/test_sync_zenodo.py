@@ -13,7 +13,6 @@ import pytest
 import requests
 import yaml
 from cattrs.errors import ClassValidationError
-from data_common import needs_symlinks
 
 import stepup.core.api
 from stepup.core.exceptions import InputNotFoundError
@@ -2676,7 +2675,7 @@ def test_sequence_md5_required(monkeypatch, capsys, algorithm, found):
     assert endpoints == []
 
 
-@needs_symlinks
+@pytest.mark.requires_symlinks
 @pytest.mark.usefixtures("project")
 def test_sequence_link_refused(monkeypatch, capsys):
     """A symbolic link cannot be uploaded, because Zenodo has no links."""

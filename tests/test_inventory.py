@@ -10,7 +10,6 @@ import stat
 import zipfile
 
 import pytest
-from data_common import needs_symlinks
 
 from stepup.core.path import Path
 from stepup.core.platform.oscompat import file_modes_available
@@ -522,7 +521,7 @@ SYMLINK_INVENTORY = f"""\
 """
 
 
-@needs_symlinks
+@pytest.mark.requires_symlinks
 def test_symbolic_link(path_tmp):
     with contextlib.chdir(path_tmp):
         write_text("dest.txt", "Hello")
@@ -545,7 +544,7 @@ def test_directory(path_tmp):
         make_main([path_tmp / "inventory.jsonl", "--paths", path_tmp])
 
 
-@needs_symlinks
+@pytest.mark.requires_symlinks
 def test_symbolic_link_directory(path_tmp):
     path_sub = path_tmp / "sub"
     path_sub.mkdir()
@@ -578,7 +577,7 @@ def extract_zip(path_zip: str):
                 os.chmod(info.filename, stat.S_IMODE(mode))
 
 
-@needs_symlinks
+@pytest.mark.requires_symlinks
 def test_zip_inventory(path_tmp):
     with contextlib.chdir(path_tmp):
         Path("sub").mkdir()
