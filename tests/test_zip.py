@@ -109,12 +109,12 @@ def test_main_dest(path_tmp, dest: str | None, path_zip: str):
     [
         (
             "archive",
-            "The destination 'archive' is a directory. "
-            "Use 'archive/' to write 'archive/inventory.zip'.",
+            "`dest` must end with / for a directory, got archive. "
+            "Use archive/ to write archive/inventory.zip.",
         ),
-        (".", "The destination '.' is a directory. Use './' to write 'inventory.zip'."),
+        (".", "`dest` must end with / for a directory, got .. Use ./ to write inventory.zip."),
         ("missing/", "The directory of the ZIP file does not exist: missing"),
-        ("upload.tar", "'upload.tar' has the wrong extension. It must be '.zip'."),
+        ("upload.tar", "`dest` must have the extension `.zip`, got upload.tar."),
     ],
 )
 def test_main_dest_error(path_tmp, capsys, dest: str, message: str):
