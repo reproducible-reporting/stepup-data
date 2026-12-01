@@ -162,6 +162,9 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
   outside the directory of the inventory.
 - `sd-sync-zenodo --help` lists `--no-check-md5` before `--verbose` and `--dry-run`,
   in the order of the arguments of [`sync_zenodo()`][stepup.data.api.sync_zenodo].
+- **Breaking:** `make_inventory()` and `sd-make-inventory` reject a step info file
+  in `paths_info_inp` or `paths_info_out` (`--info-inp` or `--info-out`)
+  without the extension `.json`.
 
 ### Fixed
 

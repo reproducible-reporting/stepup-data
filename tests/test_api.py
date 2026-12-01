@@ -178,6 +178,13 @@ def test_make_inventory_suffix(run_calls: list[RunCall]):
     assert run_calls == []
 
 
+@pytest.mark.parametrize("name", ["paths_info_inp", "paths_info_out"])
+def test_make_inventory_info_suffix(run_calls: list[RunCall], name: str):
+    with pytest.raises(PathError, match=rf"`{name}` must have the extension `\.json`"):
+        make_inventory("inventory.jsonl", **{name: ["a.json", "b.txt"]})
+    assert run_calls == []
+
+
 def test_make_inventory_reprep_calls(run_calls: list[RunCall]):
     """Calls written for StepUp RepRep 4.2 fail instead of being misread."""
     with pytest.raises(TypeError):

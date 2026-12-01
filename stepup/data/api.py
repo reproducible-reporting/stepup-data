@@ -85,7 +85,8 @@ def make_inventory(
     Raises
     ------
     PathError
-        When `dest` does not have the extension `.jsonl`.
+        When `dest` does not have the extension `.jsonl`,
+        or when a file in `paths_info_inp` or `paths_info_out` does not have the extension `.json`.
     StepUpError
         When `hash_algo` is neither `"none"` nor the name of a supported hash algorithm,
         when a pattern has no wildcards,
@@ -106,6 +107,10 @@ def make_inventory(
         su_paths_info_out = [subs_env(path) for path in coerce_paths(paths_info_out)]
         su_exclude = [subs_env(entry) for entry in as_list(exclude)]
     check_extension(su_dest, ".jsonl", "dest")
+    for path_info in su_paths_info_inp:
+        check_extension(path_info, ".json", "paths_info_inp")
+    for path_info in su_paths_info_out:
+        check_extension(path_info, ".json", "paths_info_out")
     if not (hash_algo == "none" or hash_algo in HASH_ALGOS):
         raise StepUpError(
             "`hash_algo` must be 'none' for no digests "

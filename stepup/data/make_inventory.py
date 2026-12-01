@@ -142,6 +142,10 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
             )
     try:
         check_extension(args.dest, ".jsonl", "dest")
+        for path_info in args.info_inp:
+            check_extension(path_info, ".json", "--info-inp")
+        for path_info in args.info_out:
+            check_extension(path_info, ".json", "--info-out")
     except PathError as exc:
         parser.error(str(exc))
     return args

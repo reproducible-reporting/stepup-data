@@ -185,6 +185,13 @@ def test_no_input(path_tmp, capsys):
     assert "At least one of `--paths`, `--pattern`" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("option", ["--info-inp", "--info-out"])
+def test_info_extension(path_tmp, capsys, option: str):
+    with pytest.raises(SystemExit):
+        make_main([path_tmp / "inventory.jsonl", option, "info.txt"])
+    assert f"`{option}` must have the extension `.json`, got info.txt." in capsys.readouterr().err
+
+
 def test_order(path_tmp):
     """The paths of --paths come first, in the given order, then the sorted included files.
 
