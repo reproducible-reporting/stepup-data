@@ -275,10 +275,10 @@ The description is written in a Markdown or HTML file of its own, as explained i
 
 - `keywords` *(optional)*:
 
-     > A list of keywords to describe the dataset.
-     > A single keyword may be written without the list markup.
-     > The InvenioRDM metadata has no keyword field,
-     > so Zenodo stores these as free text subjects.
+    > A list of keywords to describe the dataset.
+    > A single keyword may be written without the list markup.
+    > The InvenioRDM metadata has no keyword field,
+    > so Zenodo stores these as free text subjects.
 
 - `license` *(optional)*:
 

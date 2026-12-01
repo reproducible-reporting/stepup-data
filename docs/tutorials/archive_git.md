@@ -173,7 +173,7 @@ There are two options, the latter of which is preferable:
 Archives created using the instructions above must be accompanied by a `README.md` file
 that includes the following:
 
-- A brief overview of the archive files and a few sentences  about their contents.
+- A brief overview of the archive files and a few sentences about their contents.
   The archive file itself should also contain a top-level `README.md` file,
   to refer to for more details.
 
