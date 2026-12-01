@@ -29,8 +29,36 @@ from .inventory import (
 __all__ = ("main", "write_inventory")
 
 
-def main(argv: Sequence[str] | None = None):
-    """Main program."""
+def main(argv: Sequence[str] | None = None) -> int:
+    """Command-line entry point for the `sd-make-inventory` console script.
+
+    Returns
+    -------
+    returncode
+        Zero when the inventory was written,
+        one when the files cannot be selected or when one of them cannot be listed.
+        The console script wrapper turns this into the exit status of the process.
+    """
+    args = parse_args(argv)
+    hash_algo = None if args.hash_algo == "none" else args.hash_algo
+    try:
+        paths = select_paths(
+            args.paths,
+            args.patterns,
+            args.exclude,
+            args.dest,
+            info_inp=args.info_inp,
+            info_out=args.info_out,
+        )
+        write_inventory(args.dest, paths, hash_algo=hash_algo, mode=args.mode)
+    except StepUpError as exc:
+        print(f"sd-make-inventory: error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    """Parse the command line arguments of the `sd-make-inventory` console script."""
     parser = argparse.ArgumentParser(
         prog="sd-make-inventory",
         description="Make an inventory file in JSON Lines format. "
@@ -107,20 +135,16 @@ def main(argv: Sequence[str] | None = None):
     args = parser.parse_args(argv)
     if not (args.paths or args.patterns or args.info_inp or args.info_out):
         parser.error("At least one of --paths, --pattern, --info-inp or --info-out is needed.")
-    hash_algo = None if args.hash_algo == "none" else args.hash_algo
+    for pattern in args.patterns:
+        if not has_any_wildcards(pattern):
+            parser.error(
+                f"The pattern {pattern} has no wildcards. List a literal path with --paths."
+            )
     try:
         check_suffix(args.dest, ".jsonl", "dest")
-        paths = select_paths(
-            args.paths,
-            args.patterns,
-            args.exclude,
-            args.dest,
-            info_inp=args.info_inp,
-            info_out=args.info_out,
-        )
-        write_inventory(args.dest, paths, hash_algo=hash_algo, mode=args.mode)
-    except StepUpError as exc:
+    except PathError as exc:
         parser.error(str(exc))
+    return args
 
 
 def select_paths(
@@ -165,16 +189,11 @@ def select_paths(
     Raises
     ------
     StepUpError
-        When a pattern has no wildcards or matches no files,
-        or when the inventory itself is selected.
+        When a pattern matches no files, or when the inventory itself is selected.
     """
     selected = [Path(path).normpath() for path in paths]
     included = set()
     for pattern in patterns:
-        if not has_any_wildcards(pattern):
-            raise StepUpError(
-                f"The pattern {pattern} has no wildcards. List a literal path with --paths."
-            )
         matches = [path for path in glob(pattern).files() if not path.endswith("/")]
         if len(matches) == 0:
             raise StepUpError(f"The pattern {pattern} matches no files.")

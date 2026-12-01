@@ -1354,7 +1354,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         one when the user has to correct something or when Zenodo refused a request.
         The console script wrapper turns this into the exit status of the process.
     """
-    args = _parse_args(argv)
+    args = parse_args(argv)
     try:
         _run(args)
     except (ZenodoError, RESTError) as exc:
@@ -1531,7 +1531,7 @@ def _check_local_md5(files: Sequence[UploadFile], path_inventory: str):
             )
 
 
-def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     """Parse command-line arguments and check the suffixes of the paths."""
     parser = argparse.ArgumentParser(
         prog="sd-sync-zenodo",

@@ -271,8 +271,7 @@ def test_exclude_normalized(path_tmp):
 def test_pattern_no_match(path_tmp, capsys):
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
-        with pytest.raises(SystemExit):
-            make_main(["inventory.jsonl", "--paths", "a.txt", "--pattern", "*.csv"])
+        assert make_main(["inventory.jsonl", "--paths", "a.txt", "--pattern", "*.csv"]) == 1
         assert "The pattern *.csv matches no files." in capsys.readouterr().err
         assert not Path("inventory.jsonl").exists()
 
@@ -281,8 +280,7 @@ def test_pattern_only_directories(path_tmp, capsys):
     with contextlib.chdir(path_tmp):
         Path("sub").mkdir()
         write_text("a.txt", "aaa\n")
-        with pytest.raises(SystemExit):
-            make_main(["inventory.jsonl", "--paths", "a.txt", "--pattern", "s*"])
+        assert make_main(["inventory.jsonl", "--paths", "a.txt", "--pattern", "s*"]) == 1
         assert "matches no files" in capsys.readouterr().err
 
 
@@ -290,8 +288,7 @@ def test_output_selected(path_tmp, capsys):
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
         write_text("inventory.jsonl", "")
-        with pytest.raises(SystemExit):
-            make_main(["inventory.jsonl", "--paths", "a.txt", "./inventory.jsonl"])
+        assert make_main(["inventory.jsonl", "--paths", "a.txt", "./inventory.jsonl"]) == 1
         assert "cannot list itself" in capsys.readouterr().err
         # An excluded output is not selected.
         args = ["--paths", "a.txt", "--pattern", "inv*.jsonl", "--exclude", "*.jsonl"]
@@ -553,8 +550,7 @@ def test_symbolic_link(path_tmp):
 
 
 def test_directory(path_tmp, capsys):
-    with pytest.raises(SystemExit):
-        make_main([path_tmp / "inventory.jsonl", "--paths", path_tmp])
+    assert make_main([path_tmp / "inventory.jsonl", "--paths", path_tmp]) == 1
     assert "Directories are not allowed in the inventory" in capsys.readouterr().err
     assert not (path_tmp / "inventory.jsonl").exists()
     with pytest.raises(PathError, match="Directories are not allowed in the inventory"):
@@ -567,8 +563,7 @@ def test_symbolic_link_directory(path_tmp, capsys):
     path_sub.mkdir()
     with contextlib.chdir(path_tmp):
         Path("link").symlink_to("sub", target_is_directory=True)
-        with pytest.raises(SystemExit):
-            make_main(["inventory.jsonl", "--paths", "link"])
+        assert make_main(["inventory.jsonl", "--paths", "link"]) == 1
         assert "Directories are not allowed in the inventory: link" in capsys.readouterr().err
         # Without amending, a link to a directory is recorded as a link.
         write_inventory("inventory.jsonl", ["link"], do_amend=False)

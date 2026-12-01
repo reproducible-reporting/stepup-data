@@ -21,7 +21,7 @@ from .inventory import (
     open_inventory,
 )
 
-__all__ = ("main", "zip_inventory")
+__all__ = ("main",)
 
 
 TIMESTAMP = dt.datetime(1980, 1, 1).timestamp()
@@ -37,7 +37,19 @@ so storing one fixed mode makes the ZIP file independent of the platform.
 
 
 def main(argv: Sequence[str] | None = None):
-    """Main program."""
+    """Command-line entry point for the `sd-zip-inventory` console script."""
+    args = parse_args(argv)
+    zip_inventory(args.inventory, args.path_zip)
+
+
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    """Parse the command line arguments of the `sd-zip-inventory` console script.
+
+    Returns
+    -------
+    args
+        The arguments, with the ZIP file derived from `dest` in `path_zip`.
+    """
     parser = argparse.ArgumentParser(
         prog="sd-zip-inventory", description="Create a reproducible ZIP file."
     )
@@ -57,10 +69,10 @@ def main(argv: Sequence[str] | None = None):
     )
     args = parser.parse_args(argv)
     try:
-        path_zip = _resolve_dest(args.inventory, args.dest)
+        args.path_zip = _resolve_dest(args.inventory, args.dest)
     except (PathError, ValueError) as exc:
         parser.error(str(exc))
-    zip_inventory(args.inventory, path_zip)
+    return args
 
 
 def _resolve_dest(path_inventory: str, dest: str | None) -> Path:

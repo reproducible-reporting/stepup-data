@@ -66,7 +66,6 @@ from stepup.data.sync_zenodo import (
     _load_config_data,
     _load_vocabularies,
     _make_converter,
-    _parse_args,
     _record_id,
     _record_publication_date,
     _record_url,
@@ -78,6 +77,7 @@ from stepup.data.sync_zenodo import (
     _upload_new_record,
     _write_record_id,
     main,
+    parse_args,
 )
 
 
@@ -566,7 +566,7 @@ def test_related_resource_type_invalid(identifier):
 
 
 def test_parse_args_minimal():
-    args = _parse_args(["sync_zenodo.yaml", "zenodo_description.md", "zenodo_inventory.jsonl"])
+    args = parse_args(["sync_zenodo.yaml", "zenodo_description.md", "zenodo_inventory.jsonl"])
     assert args.config == "sync_zenodo.yaml"
     assert args.description == "zenodo_description.md"
     assert args.inventory == "zenodo_inventory.jsonl"
@@ -576,7 +576,7 @@ def test_parse_args_minimal():
 
 
 def test_parse_args_all():
-    args = _parse_args(
+    args = parse_args(
         [
             "sync_zenodo.toml",
             "zenodo_description.html",
@@ -613,7 +613,7 @@ def test_parse_args_all():
 def test_parse_args_suffix(capsys, argv, message):
     """A path with an unsupported suffix is a usage error, reported before any file is read."""
     with pytest.raises(SystemExit) as exc_info:
-        _parse_args(argv)
+        parse_args(argv)
     assert exc_info.value.code == 2
     captured = capsys.readouterr()
     assert captured.err.startswith("usage: sd-sync-zenodo")
@@ -623,7 +623,7 @@ def test_parse_args_suffix(capsys, argv, message):
 
 def test_parse_args_suffix_case():
     """The suffixes of the paths are not case-sensitive."""
-    args = _parse_args(["SYNC_ZENODO.YML", "README.MD", "ZENODO_INVENTORY.JSONL"])
+    args = parse_args(["SYNC_ZENODO.YML", "README.MD", "ZENODO_INVENTORY.JSONL"])
     assert args.config == "SYNC_ZENODO.YML"
     assert args.description == "README.MD"
     assert args.inventory == "ZENODO_INVENTORY.JSONL"

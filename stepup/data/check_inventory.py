@@ -11,11 +11,17 @@ from stepup.core.path import Path, StrPath, check_suffix
 
 from .inventory import check_record, compute_record, open_inventory
 
-__all__ = ("check_inventory", "main")
+__all__ = ("main",)
 
 
 def main(argv: Sequence[str] | None = None):
-    """Main program."""
+    """Command-line entry point for the `sd-check-inventory` console script."""
+    args = parse_args(argv)
+    check_inventory(args.inventory)
+
+
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    """Parse the command line arguments of the `sd-check-inventory` console script."""
     parser = argparse.ArgumentParser(
         prog="sd-check-inventory", description="Check the files listed in an inventory."
     )
@@ -27,7 +33,7 @@ def main(argv: Sequence[str] | None = None):
         check_suffix(args.inventory, ".jsonl", "inventory")
     except PathError as exc:
         parser.error(str(exc))
-    check_inventory(args.inventory)
+    return args
 
 
 def check_inventory(path_inventory: StrPath):

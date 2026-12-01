@@ -101,6 +101,20 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
   and the configuration and description files of the Zenodo synchronization.
 - The suffix `.jsonl` of an inventory and `.zip` of a ZIP file are recognized in any case,
   e.g. `Inventory.JSONL`, like the suffixes of the files of `sync_zenodo()`.
+- **Breaking:** The modules of the commands `sd-zip-inventory` and `sd-check-inventory`
+  only export `main()` in `__all__`.
+  The worker function `zip_inventory()` in `stepup.data.zip_inventory`
+  has the name of the API function but another signature,
+  so importing it in `plan.py` made the ZIP file while the plan was made,
+  instead of defining a step.
+  Use [`zip_inventory()`][stepup.data.api.zip_inventory] instead.
+  `check_inventory()` in `stepup.data.check_inventory` is no longer exported either,
+  so that a future API function with this name does not clash with it.
+- `sd-make-inventory` exits with status 1 instead of 2,
+  and without the usage message,
+  when a pattern matches no files, when the inventory would list itself
+  or when a selected file is a directory.
+  Status 2 is kept for invalid command-line arguments.
 
 ### Fixed
 
