@@ -14,7 +14,7 @@ from stepup.core.api import amend, glob
 from stepup.core.exceptions import PathError, StepUpError
 from stepup.core.extapi import check_input_file, console_script
 from stepup.core.nglob import NamedGlob, has_any_wildcards
-from stepup.core.path import Path, StrPath, check_extension, to_slash
+from stepup.core.path import Path, StrPath, check_dest_not_input, check_extension, to_slash
 from stepup.core.platform.oscompat import file_modes_available
 from stepup.core.stepinfo import StepInfo, load_step_info
 
@@ -144,6 +144,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
             )
     try:
         check_extension(args.dest, ".jsonl", "dest")
+        check_dest_not_input(args.paths, args.dest)
         for path_info in args.info_inp:
             check_extension(path_info, ".json", "--info-inp")
         for path_info in args.info_out:

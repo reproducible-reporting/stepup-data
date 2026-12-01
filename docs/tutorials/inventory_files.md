@@ -193,6 +193,8 @@ in StepUp Core:
 An exclude is matched against the normalized paths of the selected files, not against the disk,
 so it is not an error when it matches nothing.
 The inventory itself cannot be selected.
+When it is one of the literal paths, `make_inventory()` already refuses it while the plan is made,
+and otherwise the step fails.
 
 On the command line, quote the patterns,
 so that the shell passes them to `sd-make-inventory` unchanged.

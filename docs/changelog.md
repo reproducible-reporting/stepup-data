@@ -166,6 +166,12 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
 - **Breaking:** `make_inventory()` and `sd-make-inventory` reject a step info file
   in `paths_info_inp` or `paths_info_out` (`--info-inp` or `--info-out`)
   without the extension `.json`.
+- `make_inventory()` raises a `PathError` when `dest` is one of `paths`,
+  e.g. `make_inventory("inv.jsonl", paths=["a.txt", "inv.jsonl"])`,
+  and `sd-make-inventory` reports it as an invalid argument, with exit status 2.
+  Before, StepUp Core refused such a step with a `CyclicError`,
+  and `sd-make-inventory` only refused it after selecting the files, with exit status 1.
+  An inventory selected by a pattern or a step info file is still only refused when the step runs.
 
 ### Fixed
 

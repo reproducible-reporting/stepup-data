@@ -7,7 +7,13 @@ from collections.abc import Iterable
 from stepup.core.api import run, shq, subs_env_vars
 from stepup.core.exceptions import StepUpError
 from stepup.core.nglob import has_any_wildcards
-from stepup.core.path import StrPath, check_extension, coerce_paths, make_path_out
+from stepup.core.path import (
+    StrPath,
+    check_dest_not_input,
+    check_extension,
+    coerce_paths,
+    make_path_out,
+)
 from stepup.core.stepinfo import StepInfo
 from stepup.core.utils import as_list
 
@@ -86,6 +92,7 @@ def make_inventory(
     ------
     PathError
         When `dest` does not have the extension `.jsonl`,
+        when `dest` is one of `paths`,
         or when a file in `paths_info_inp` or `paths_info_out` does not have the extension `.json`.
     StepUpError
         When `hash_algo` is neither `"none"` nor the name of a supported hash algorithm,
@@ -107,6 +114,7 @@ def make_inventory(
         su_paths_info_out = [subs_env(path) for path in coerce_paths(paths_info_out)]
         su_exclude = [subs_env(entry) for entry in as_list(exclude)]
     check_extension(su_dest, ".jsonl", "dest")
+    check_dest_not_input(su_paths, su_dest)
     for path_info in su_paths_info_inp:
         check_extension(path_info, ".json", "paths_info_inp")
     for path_info in su_paths_info_out:

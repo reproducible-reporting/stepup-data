@@ -178,6 +178,13 @@ def test_make_inventory_suffix(run_calls: list[RunCall]):
     assert run_calls == []
 
 
+@pytest.mark.parametrize("path", ["inventory.jsonl", "./Inventory.JSONL"])
+def test_make_inventory_paths_dest(run_calls: list[RunCall], path: str):
+    with pytest.raises(PathError, match=r"^`dest` must give an output path other than the input"):
+        make_inventory("inventory.jsonl", paths=["a.txt", path])
+    assert run_calls == []
+
+
 @pytest.mark.parametrize("name", ["paths_info_inp", "paths_info_out"])
 def test_make_inventory_info_suffix(run_calls: list[RunCall], name: str):
     with pytest.raises(PathError, match=rf"`{name}` must have the extension `\.json`"):

@@ -185,6 +185,15 @@ def test_no_input(path_tmp, capsys):
     assert "At least one of `--paths`, `--pattern`" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("path", ["inventory.jsonl", "./Inventory.JSONL"])
+def test_paths_dest(capsys, path: str):
+    with pytest.raises(SystemExit) as exc_info:
+        make_main(["inventory.jsonl", "--paths", "a.txt", path])
+    assert exc_info.value.code == 2
+    message = f"`dest` must give an output path other than the input path {path}"
+    assert message in capsys.readouterr().err
+
+
 @pytest.mark.parametrize("option", ["--info-inp", "--info-out"])
 def test_info_extension(path_tmp, capsys, option: str):
     with pytest.raises(SystemExit):
@@ -311,7 +320,7 @@ def test_output_selected(path_tmp, capsys):
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
         write_text("inventory.jsonl", "")
-        argv = ["inventory.jsonl", "--paths", "a.txt", "./inventory.jsonl"]
+        argv = ["inventory.jsonl", "--pattern", "*.jsonl"]
         assert_reported(capsys, make_main, argv, "cannot list itself")
         # An excluded output is not selected.
         args = ["--paths", "a.txt", "--pattern", "inv*.jsonl", "--exclude", "*.jsonl"]
