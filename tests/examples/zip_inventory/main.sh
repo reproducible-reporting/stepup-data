@@ -14,7 +14,7 @@ mv upload.zip upload1.zip
 stepup wait -d upload.zip
 stepup rebuild
 stepup join
-sd-make-inventory reproducibility_inventory.jsonl --path upload.zip upload1.zip
+sd-make-inventory reproducibility_inventory.jsonl --paths upload.zip upload1.zip
 
 # Wait for background processes, if any.
 wait

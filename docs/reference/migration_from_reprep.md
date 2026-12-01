@@ -65,14 +65,14 @@ The argument `hash_algorithm` of StepUp RepRep 4.2 is renamed to `hash_algo`.
 
 The command changes in the same way:
 the inventory output file is its only positional argument,
-and the files to include are passed with the option `--path`.
+and the files to include are passed with the option `--paths`.
 
 ```bash
 # StepUp RepRep 4.2
 srr-make-inventory a.txt b.txt -o inventory.jsonl
 
 # StepUp Data
-sd-make-inventory inventory.jsonl --path a.txt b.txt
+sd-make-inventory inventory.jsonl --paths a.txt b.txt
 ```
 
 The option `--hash` is renamed to `--hash-algo`.
@@ -108,10 +108,12 @@ Replace each rule as follows:
 
 | Rule in `inventory.def` | Replacement in StepUp Data |
 |---|---|
-| `include PATTERN` | `include="PATTERN"`, relative to the directory of `plan.py` |
+| `include PATTERN` | `patterns="PATTERN"`, relative to the directory of `plan.py` |
 | `exclude PATTERN` | `exclude="PATTERN"` |
 | `include-git` | List the files in `plan.py`, or archive the sources with `git archive` |
-| `include-workflow` | List the outputs by name, or use `include_info_out`, see [Added](#added) |
+| `include-workflow` | List the outputs by name, or use `info_out`, see [Added](#added) |
+
+A rule without wildcards names a single file, which goes in `paths` instead of `patterns`.
 
 [Archive a Git Repository](../tutorials/archive_git.md) explains how to use `git archive`.
 
@@ -125,7 +127,7 @@ exclude data/**/*.tmp
 becomes:
 
 ```python
-make_inventory("inventory.jsonl", include="data/**", exclude="data/**/*.tmp")
+make_inventory("inventory.jsonl", patterns="data/**", exclude="data/**/*.tmp")
 ```
 
 Patterns now follow the rules of `glob()` in StepUp Core:
@@ -135,11 +137,12 @@ See [Selecting Files](../tutorials/inventory_files.md#selecting-files) for the d
 
 ## Added
 
-- The arguments `include` and `exclude` of `make_inventory()`,
-  and the options `--include` and `--exclude` of `sd-make-inventory`,
-  select files with patterns or literal paths.
-- The arguments `include_info_inp` and `include_info_out` of `make_inventory()`,
-  and the options `--include-info-inp` and `--include-info-out` of `sd-make-inventory`,
+- The argument `patterns` of `make_inventory()`
+  and the option `--pattern` of `sd-make-inventory` select files with patterns.
+- The argument `exclude` of `make_inventory()`
+  and the option `--exclude` of `sd-make-inventory` leave out files with patterns or literal paths.
+- The arguments `info_inp` and `info_out` of `make_inventory()`,
+  and the options `--info-inp` and `--info-out` of `sd-make-inventory`,
   add the inputs or outputs listed in step info files,
   see [Files Listed in Step Info Files](../tutorials/inventory_files.md#files-listed-in-step-info-files).
 - `hash_algo=None` of `make_inventory()` and `--hash-algo none` of `sd-make-inventory`

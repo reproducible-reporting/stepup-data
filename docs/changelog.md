@@ -23,13 +23,20 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
 
 - The inventory file is now the only positional argument of `sd-make-inventory`
   and replaces the option `-o/--output`.
-  The files that were positional arguments are now passed with the option `--path`.
+  The files that were positional arguments are now passed with the option `--paths`.
   The command of the step that [`make_inventory()`][stepup.data.api.make_inventory] defines
   changes accordingly.
-  The options `--path`, `--include-info-inp` and `--include-info-out`
+  The options `--paths`, `--info-inp` and `--info-out`
   take one or more values and can be repeated.
-  The options `--include` and `--exclude` still take one value each,
+  The options `--pattern` and `--exclude` take one value each,
   and can be repeated if needed.
+- The arguments `include`, `include_info_inp` and `include_info_out` of `make_inventory()`
+  are now `patterns`, `info_inp` and `info_out`.
+  The options `--include`, `--include-info-inp` and `--include-info-out` of `sd-make-inventory`
+  are now `--pattern`, `--info-inp` and `--info-out`.
+- `patterns` and `--pattern` only accept patterns with wildcards.
+  Pass literal paths with `paths` or `--paths`,
+  which keep their order instead of being sorted with the matches.
 - The option `--hash` of `sd-make-inventory` is now `--hash-algo`,
   and the argument `hash_algorithm` of `make_inventory()` is now `hash_algo`.
   In `stepup.data.inventory`,

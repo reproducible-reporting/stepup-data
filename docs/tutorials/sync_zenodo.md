@@ -101,7 +101,7 @@ sync_zenodo("sync_zenodo.yaml", "zenodo_description.md", "zenodo_inventory.jsonl
 
 This defines two steps:
 
-1. `sd-make-inventory zenodo_inventory.jsonl --path file1 sub/file2`
+1. `sd-make-inventory zenodo_inventory.jsonl --paths file1 sub/file2`
    writes the inventory.
    StepUp runs it again only when one of the files has changed.
 2. `sd-sync-zenodo sync_zenodo.yaml zenodo_description.md
@@ -148,7 +148,7 @@ Outside a workflow, a synchronization takes two commands:
 the first one writes the inventory, and the second one synchronizes the dataset.
 
 ```bash
-sd-make-inventory zenodo_inventory.jsonl --path file1 sub/file2
+sd-make-inventory zenodo_inventory.jsonl --paths file1 sub/file2
 sd-sync-zenodo sync_zenodo.yaml zenodo_description.md zenodo_inventory.jsonl
 ```
 
@@ -165,7 +165,7 @@ so it is the way to review the metadata before the first upload.
 It needs the inventory as well, so it also takes two commands:
 
 ```bash
-sd-make-inventory zenodo_inventory.jsonl --path file1 sub/file2
+sd-make-inventory zenodo_inventory.jsonl --paths file1 sub/file2
 sd-sync-zenodo sync_zenodo.yaml zenodo_description.md zenodo_inventory.jsonl --dry-run
 ```
 

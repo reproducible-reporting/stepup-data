@@ -19,9 +19,9 @@ def make_inventory(
     dest: StrPath,
     *,
     paths: StrPath | Collection[StrPath] = (),
-    include: str | Collection[str] = (),
-    include_info_inp: StrPath | Collection[StrPath] = (),
-    include_info_out: StrPath | Collection[StrPath] = (),
+    patterns: str | Collection[str] = (),
+    info_inp: StrPath | Collection[StrPath] = (),
+    info_out: StrPath | Collection[StrPath] = (),
     exclude: str | Collection[str] = (),
     hash_algo: str | None = DEFAULT_HASH_ALGO,
     mode: bool = False,
@@ -41,18 +41,16 @@ def make_inventory(
         The inventory file to write, with suffix `.jsonl`.
     paths
         Files to include in the inventory, in the given order.
-        They are never interpreted as patterns.
-    include
-        Patterns of files to include, which must match static files.
-        An entry without wildcards is a literal path,
-        which may also be the output of another step.
-        The included files come after `paths`, sorted.
+        They are never interpreted as patterns, and may be outputs of other steps.
+    patterns
+        Patterns of files to include, which must contain wildcards and match static files.
+        The matches come after `paths`, sorted.
         A pattern that matches no files is an error.
-    include_info_inp, include_info_out
+    info_inp, info_out
         Step info files, whose `inp` or `out` paths, respectively, are included,
         e.g. written by `dump_step_info()` in StepUp Core.
         The step info files are inputs of the step, and may be built by other steps.
-        The included files come after `paths`, sorted together with those of `include`.
+        The included files come after `paths`, sorted together with the matches of `patterns`.
     exclude
         Patterns or literal paths of files to leave out,
         matched against the names of the files selected by the other arguments.
@@ -87,8 +85,8 @@ def make_inventory(
     ValueError
         When `dest` does not have the suffix `.jsonl`,
         when `hash_algo` is neither `None` nor the name of a supported hash algorithm,
-        or when none of `paths`, `include`, `include_info_inp` and `include_info_out`
-        selects anything.
+        when a pattern has no wildcards,
+        or when `paths`, `patterns`, `info_inp` and `info_out` are all empty.
     """
     if not coerce_str(dest).endswith(".jsonl"):
         raise ValueError(f"The inventory file must have a `.jsonl` extension. Got {dest}")
@@ -97,20 +95,25 @@ def make_inventory(
             f"Unknown hash algorithm {hash_algo!r}. Use None or one of: {', '.join(HASH_ALGOS)}."
         )
     paths_inp = coerce_paths(paths)
-    include = [include] if isinstance(include, str) else list(include)
-    include_info_inp = coerce_paths(include_info_inp)
-    include_info_out = coerce_paths(include_info_out)
+    patterns = [patterns] if isinstance(patterns, str) else list(patterns)
+    info_inp = coerce_paths(info_inp)
+    info_out = coerce_paths(info_out)
     exclude = [exclude] if isinstance(exclude, str) else list(exclude)
-    if not (paths_inp or include or include_info_inp or include_info_out):
-        raise ValueError("At least one path, include entry or step info file must be given.")
+    if not (paths_inp or patterns or info_inp or info_out):
+        raise ValueError("At least one path, pattern or step info file must be given.")
+    for pattern in patterns:
+        if not has_any_wildcards(pattern):
+            raise ValueError(
+                f"The pattern {pattern} has no wildcards. List a literal path in `paths`."
+            )
     parts = ["sd-make-inventory", shq(dest)]
     if len(paths_inp) > 0:
-        parts.append(f"--path {shq(paths_inp)}")
-    parts.extend(f"--include {shq(entry)}" for entry in include)
-    if len(include_info_inp) > 0:
-        parts.append(f"--include-info-inp {shq(include_info_inp)}")
-    if len(include_info_out) > 0:
-        parts.append(f"--include-info-out {shq(include_info_out)}")
+        parts.append(f"--paths {shq(paths_inp)}")
+    parts.extend(f"--pattern {shq(pattern)}" for pattern in patterns)
+    if len(info_inp) > 0:
+        parts.append(f"--info-inp {shq(info_inp)}")
+    if len(info_out) > 0:
+        parts.append(f"--info-out {shq(info_out)}")
     parts.extend(f"--exclude {shq(entry)}" for entry in exclude)
     if hash_algo is None:
         parts.append(f"--hash-algo {NO_HASH}")
@@ -118,13 +121,11 @@ def make_inventory(
         parts.append(f"--hash-algo {shq(hash_algo)}")
     if mode:
         parts.append("--mode")
-    # Literal includes and step info files are declared,
-    # so that the step waits for them when another step builds them.
-    paths_inp.extend(entry for entry in include if not has_any_wildcards(entry))
-    paths_inp.extend(include_info_inp + include_info_out)
     return run(
         " ".join(parts),
-        inp=paths_inp,
+        # The step info files are declared,
+        # so that the step waits for them when another step builds them.
+        inp=paths_inp + info_inp + info_out,
         out=[dest],
         optional=optional,
         resources=resources,

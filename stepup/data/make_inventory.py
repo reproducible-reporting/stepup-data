@@ -42,10 +42,9 @@ def main(argv: Sequence[str] | None = None):
     )
     parser.add_argument("dest", help="The inventory file to write, with suffix .jsonl.")
     parser.add_argument(
-        "--path",
+        "--paths",
         nargs="+",
         action="extend",
-        dest="paths",
         metavar="PATH",
         default=[],
         help="Files to include in the inventory. "
@@ -53,33 +52,34 @@ def main(argv: Sequence[str] | None = None):
         "This option takes one or more files and can be repeated.",
     )
     parser.add_argument(
-        "--include",
+        "--pattern",
         action="append",
+        dest="patterns",
         default=[],
         metavar="PATTERN",
-        help="A pattern of files to include, or a literal path when it has no wildcards. "
-        "The included files come after those of --path, sorted. "
+        help="A pattern of files to include, which must contain wildcards. "
+        "The matches come after the files of --paths, sorted. "
         "A pattern that matches no files is an error. "
         "This option takes one value and can be repeated.",
     )
     parser.add_argument(
-        "--include-info-inp",
+        "--info-inp",
         nargs="+",
         action="extend",
         default=[],
         metavar="INFO",
         help="Step info files, whose input paths are included. "
-        "The included files come after those of --path, sorted. "
+        "The included files come after those of --paths, sorted. "
         "This option takes one or more files and can be repeated.",
     )
     parser.add_argument(
-        "--include-info-out",
+        "--info-out",
         nargs="+",
         action="extend",
         default=[],
         metavar="INFO",
         help="Step info files, whose output paths are included. "
-        "The included files come after those of --path, sorted. "
+        "The included files come after those of --paths, sorted. "
         "This option takes one or more files and can be repeated.",
     )
     parser.add_argument(
@@ -88,7 +88,7 @@ def main(argv: Sequence[str] | None = None):
         default=[],
         metavar="PATTERN",
         help="A pattern or a path of files to leave out, "
-        "whether they were given with --path or with one of the --include options. "
+        "regardless of the option that selected them. "
         "It is matched against the names of the selected files, not against the disk. "
         "This option takes one value and can be repeated.",
     )
@@ -108,17 +108,15 @@ def main(argv: Sequence[str] | None = None):
         help="Also record the permission bits of the files.",
     )
     args = parser.parse_args(argv)
-    if not (args.paths or args.include or args.include_info_inp or args.include_info_out):
-        parser.error(
-            "At least one of --path, --include, --include-info-inp or --include-info-out is needed."
-        )
+    if not (args.paths or args.patterns or args.info_inp or args.info_out):
+        parser.error("At least one of --paths, --pattern, --info-inp or --info-out is needed.")
     paths = select_paths(
         args.paths,
-        args.include,
+        args.patterns,
         args.exclude,
         args.dest,
-        include_info_inp=args.include_info_inp,
-        include_info_out=args.include_info_out,
+        info_inp=args.info_inp,
+        info_out=args.info_out,
     )
     hash_algo = None if args.hash_algo == NO_HASH else args.hash_algo
     write_inventory(args.dest, paths, hash_algo=hash_algo, mode=args.mode)
@@ -126,16 +124,16 @@ def main(argv: Sequence[str] | None = None):
 
 def select_paths(
     paths: Sequence[StrPath],
-    include: Sequence[str],
+    patterns: Sequence[str],
     exclude: Sequence[str],
     path_out: StrPath,
     *,
-    include_info_inp: Sequence[StrPath] = (),
-    include_info_out: Sequence[StrPath] = (),
+    info_inp: Sequence[StrPath] = (),
+    info_out: Sequence[StrPath] = (),
 ) -> list[Path]:
     """Select the files of an inventory.
 
-    The patterns in `include` are matched with `stepup.core.api.glob()`,
+    The `patterns` are matched with `stepup.core.api.glob()`,
     so that the current step becomes pending when their matches change.
     Like any `glob()` match, a matched file must be static.
     The step info files are amended as inputs of the current step before they are read,
@@ -145,18 +143,17 @@ def select_paths(
     ----------
     paths
         Literal paths, which come first, in the given order.
-    include
-        Patterns, or literal paths when they have no wildcards.
-        The matches and the literal paths come after `paths`, sorted.
+    patterns
+        Patterns with wildcards, whose matches come after `paths`, sorted.
     exclude
         Patterns or literal paths, matched against the normalized names of the selected files.
         Excluded files are removed, whichever argument selected them.
     path_out
         The inventory to be written, which must not be selected.
-    include_info_inp, include_info_out
+    info_inp, info_out
         Step info files, as written by `stepup.core.stepinfo.dump_step_info()`,
         whose `inp` or `out` paths, respectively, are included.
-        These paths are sorted together with those of `include`.
+        These paths are sorted together with the matches of `patterns`.
 
     Returns
     -------
@@ -167,24 +164,26 @@ def select_paths(
     Raises
     ------
     ValueError
-        When an include pattern matches no files, or when the inventory itself is selected.
+        When a pattern has no wildcards or matches no files,
+        or when the inventory itself is selected.
     """
     selected = [Path(path).normpath() for path in paths]
     included = set()
-    for entry in include:
-        if has_any_wildcards(entry):
-            matches = [path for path in glob(entry).files() if not path.endswith("/")]
-            if len(matches) == 0:
-                raise ValueError(f"The include pattern {entry} matches no files.")
-            included.update(path.normpath() for path in matches)
-        else:
-            included.add(Path(entry).normpath())
-    paths_info = sorted({Path(path).normpath() for path in [*include_info_inp, *include_info_out]})
+    for pattern in patterns:
+        if not has_any_wildcards(pattern):
+            raise ValueError(
+                f"The pattern {pattern} has no wildcards. List a literal path with --paths."
+            )
+        matches = [path for path in glob(pattern).files() if not path.endswith("/")]
+        if len(matches) == 0:
+            raise ValueError(f"The pattern {pattern} matches no files.")
+        included.update(path.normpath() for path in matches)
+    paths_info = sorted({Path(path).normpath() for path in [*info_inp, *info_out]})
     if len(paths_info) > 0:
         amend(inp=paths_info)
-    for path_info in include_info_inp:
+    for path_info in info_inp:
         included.update(read_step_info_paths(path_info, "inp"))
-    for path_info in include_info_out:
+    for path_info in info_out:
         included.update(read_step_info_paths(path_info, "out"))
     selected.extend(sorted(included))
 

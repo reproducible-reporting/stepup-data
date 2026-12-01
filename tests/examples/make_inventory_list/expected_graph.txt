@@ -14,14 +14,14 @@ step:./plan.py
              creator   root:
               source   file:plan.py
              product   file:README.txt
-             product   step:sd-make-inventory inventory.jsonl --path README.txt
+             product   step:sd-make-inventory inventory.jsonl --paths README.txt
 
 file:README.txt
                state = CONFIRMED
              creator   step:./plan.py
-                sink   step:sd-make-inventory inventory.jsonl --path README.txt
+                sink   step:sd-make-inventory inventory.jsonl --paths README.txt
 
-step:sd-make-inventory inventory.jsonl --path README.txt
+step:sd-make-inventory inventory.jsonl --paths README.txt
                state = SUCCEEDED
                 need = DEFAULT
              creator   step:./plan.py
@@ -31,5 +31,5 @@ step:sd-make-inventory inventory.jsonl --path README.txt
 
 file:inventory.jsonl
                state = BUILT
-             creator   step:sd-make-inventory inventory.jsonl --path README.txt
-              source   step:sd-make-inventory inventory.jsonl --path README.txt
+             creator   step:sd-make-inventory inventory.jsonl --paths README.txt
+              source   step:sd-make-inventory inventory.jsonl --paths README.txt

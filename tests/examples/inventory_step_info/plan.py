@@ -6,7 +6,7 @@ static("work/generate.py")
 call("./generate.py", "plan", planning=True, workdir="work/", out="../gen-info.json")
 make_inventory(
     "inventory.jsonl",
-    include_info_inp="gen-info.json",
-    include_info_out="gen-info.json",
+    info_inp="gen-info.json",
+    info_out="gen-info.json",
     exclude="**/*.py",
 )

@@ -17,7 +17,7 @@ stepup wait
 stepup graph current_graph1
 [[ $(wc -l < inventory.jsonl) -eq 4 ]] || exit 1
 
-# A new match of the include pattern makes the inventory step pending.
+# A new match of the pattern makes the inventory step pending.
 echo "extra" > data/sub/extra.out
 stepup wait -u data/sub/extra.out
 stepup rebuild

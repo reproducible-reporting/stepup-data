@@ -15,13 +15,13 @@ step:./plan.py
               source   file:plan.py
              product   file:static.txt
              product   step:echo hello > built.txt
-             product   step:sd-make-inventory inventory.jsonl --path static.txt built.txt
+             product   step:sd-make-inventory inventory.jsonl --paths static.txt built.txt
              product   step:sd-zip-inventory inventory.jsonl upload.zip
 
 file:static.txt
                state = CONFIRMED
              creator   step:./plan.py
-                sink   step:sd-make-inventory inventory.jsonl --path static.txt built.txt
+                sink   step:sd-make-inventory inventory.jsonl --paths static.txt built.txt
                 sink   step:sd-zip-inventory inventory.jsonl upload.zip
 
 step:echo hello > built.txt
@@ -35,10 +35,10 @@ file:built.txt
                state = BUILT
              creator   step:echo hello > built.txt
               source   step:echo hello > built.txt
-                sink   step:sd-make-inventory inventory.jsonl --path static.txt built.txt
+                sink   step:sd-make-inventory inventory.jsonl --paths static.txt built.txt
                 sink   step:sd-zip-inventory inventory.jsonl upload.zip
 
-step:sd-make-inventory inventory.jsonl --path static.txt built.txt
+step:sd-make-inventory inventory.jsonl --paths static.txt built.txt
                state = SUCCEEDED
                 need = DEFAULT
              creator   step:./plan.py
@@ -49,8 +49,8 @@ step:sd-make-inventory inventory.jsonl --path static.txt built.txt
 
 file:inventory.jsonl
                state = BUILT
-             creator   step:sd-make-inventory inventory.jsonl --path static.txt built.txt
-              source   step:sd-make-inventory inventory.jsonl --path static.txt built.txt
+             creator   step:sd-make-inventory inventory.jsonl --paths static.txt built.txt
+              source   step:sd-make-inventory inventory.jsonl --paths static.txt built.txt
                 sink   step:sd-zip-inventory inventory.jsonl upload.zip
 
 step:sd-zip-inventory inventory.jsonl upload.zip

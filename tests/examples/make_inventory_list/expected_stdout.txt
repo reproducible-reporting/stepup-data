@@ -2,8 +2,8 @@
    PHASE │ build
    START │ ./plan.py
  SUCCESS │ ./plan.py
-   START │ sd-make-inventory inventory.jsonl --path README.txt
- SUCCESS │ sd-make-inventory inventory.jsonl --path README.txt
+   START │ sd-make-inventory inventory.jsonl --paths README.txt
+ SUCCESS │ sd-make-inventory inventory.jsonl --paths README.txt
 DIRECTOR │ Ran 2 job(s).
 DIRECTOR │ Trying to remove 0 deletable file(s) and empty director(y|ies)
    PHASE │ watch

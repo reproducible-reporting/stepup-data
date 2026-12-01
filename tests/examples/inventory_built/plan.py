@@ -9,7 +9,7 @@ run("echo a > out/a.txt", shell=True, out="out/a.txt")
 run("sleep 1; echo log > out/run.log", shell=True, out="out/run.log")
 make_inventory(
     "inventory.jsonl",
-    paths="out/a.txt",
-    include=["out/run.log", "data/*.txt"],
+    paths=["out/a.txt", "out/run.log"],
+    patterns="data/*.txt",
     exclude="**/*.log",
 )

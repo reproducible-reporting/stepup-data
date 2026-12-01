@@ -17,28 +17,28 @@ step:./plan.py
              product   file:data/fine.out
              product   file:data/sub/deeper/nested.out
              product   file:data/sub/works.out
-             product   step:sd-make-inventory inventory.jsonl --path data/fine.out data/sub/deeper/nested.out data/sub/works.out
+             product   step:sd-make-inventory inventory.jsonl --paths data/fine.out data/sub/deeper/nested.out data/sub/works.out
              product   step:sd-zip-inventory inventory.jsonl upload.zip
 
 file:data/fine.out
                state = CONFIRMED
              creator   step:./plan.py
-                sink   step:sd-make-inventory inventory.jsonl --path data/fine.out data/sub/deeper/nested.out data/sub/works.out
+                sink   step:sd-make-inventory inventory.jsonl --paths data/fine.out data/sub/deeper/nested.out data/sub/works.out
                 sink   step:sd-zip-inventory inventory.jsonl upload.zip
 
 file:data/sub/deeper/nested.out
                state = CONFIRMED
              creator   step:./plan.py
-                sink   step:sd-make-inventory inventory.jsonl --path data/fine.out data/sub/deeper/nested.out data/sub/works.out
+                sink   step:sd-make-inventory inventory.jsonl --paths data/fine.out data/sub/deeper/nested.out data/sub/works.out
                 sink   step:sd-zip-inventory inventory.jsonl upload.zip
 
 file:data/sub/works.out
                state = CONFIRMED
              creator   step:./plan.py
-                sink   step:sd-make-inventory inventory.jsonl --path data/fine.out data/sub/deeper/nested.out data/sub/works.out
+                sink   step:sd-make-inventory inventory.jsonl --paths data/fine.out data/sub/deeper/nested.out data/sub/works.out
                 sink   step:sd-zip-inventory inventory.jsonl upload.zip
 
-step:sd-make-inventory inventory.jsonl --path data/fine.out data/sub/deeper/nested.out data/sub/works.out
+step:sd-make-inventory inventory.jsonl --paths data/fine.out data/sub/deeper/nested.out data/sub/works.out
                state = SUCCEEDED
                 need = DEFAULT
              creator   step:./plan.py
@@ -50,8 +50,8 @@ step:sd-make-inventory inventory.jsonl --path data/fine.out data/sub/deeper/nest
 
 file:inventory.jsonl
                state = BUILT
-             creator   step:sd-make-inventory inventory.jsonl --path data/fine.out data/sub/deeper/nested.out data/sub/works.out
-              source   step:sd-make-inventory inventory.jsonl --path data/fine.out data/sub/deeper/nested.out data/sub/works.out
+             creator   step:sd-make-inventory inventory.jsonl --paths data/fine.out data/sub/deeper/nested.out data/sub/works.out
+              source   step:sd-make-inventory inventory.jsonl --paths data/fine.out data/sub/deeper/nested.out data/sub/works.out
                 sink   step:sd-zip-inventory inventory.jsonl upload.zip
 
 step:sd-zip-inventory inventory.jsonl upload.zip

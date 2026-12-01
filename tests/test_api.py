@@ -38,7 +38,7 @@ def test_make_inventory(run_calls: list[tuple[str, dict]]):
     make_inventory("inventory.jsonl", paths=["b.txt", "a.txt"])
     assert run_calls == [
         (
-            "sd-make-inventory inventory.jsonl --path b.txt a.txt",
+            "sd-make-inventory inventory.jsonl --paths b.txt a.txt",
             {
                 "inp": ["b.txt", "a.txt"],
                 "out": ["inventory.jsonl"],
@@ -50,18 +50,18 @@ def test_make_inventory(run_calls: list[tuple[str, dict]]):
     ]
 
 
-def test_make_inventory_include_exclude(run_calls: list[tuple[str, dict]]):
-    """Literal includes are declared as inputs, unlike patterns and excludes."""
+def test_make_inventory_patterns_exclude(run_calls: list[tuple[str, dict]]):
+    """The paths are declared as inputs, unlike patterns and excludes."""
     make_inventory(
         "inventory.jsonl",
-        paths="a.txt",
-        include=["out/b.txt", "data/**"],
+        paths=["a.txt", "out/b.txt"],
+        patterns=["data/**", "doc/*.md"],
         exclude=["**/*.log", "data/c.txt"],
     )
     assert run_calls == [
         (
-            "sd-make-inventory inventory.jsonl --path a.txt "
-            "--include out/b.txt --include 'data/**' "
+            "sd-make-inventory inventory.jsonl --paths a.txt out/b.txt "
+            "--pattern 'data/**' --pattern 'doc/*.md' "
             "--exclude '**/*.log' --exclude data/c.txt",
             {
                 "inp": ["a.txt", "out/b.txt"],
@@ -76,13 +76,13 @@ def test_make_inventory_include_exclude(run_calls: list[tuple[str, dict]]):
 
 def test_make_inventory_strings(run_calls: list[tuple[str, dict]]):
     """A single string is accepted for all arguments that select files."""
-    make_inventory("inventory.jsonl", include="data/*.txt", exclude="data/x.txt")
-    make_inventory("inventory.jsonl", include_info_out="info.json")
+    make_inventory("inventory.jsonl", patterns="data/*.txt", exclude="data/x.txt")
+    make_inventory("inventory.jsonl", info_out="info.json")
     make_inventory("inventory.jsonl", paths="a.txt")
     assert [command for command, _ in run_calls] == [
-        "sd-make-inventory inventory.jsonl --include 'data/*.txt' --exclude data/x.txt",
-        "sd-make-inventory inventory.jsonl --include-info-out info.json",
-        "sd-make-inventory inventory.jsonl --path a.txt",
+        "sd-make-inventory inventory.jsonl --pattern 'data/*.txt' --exclude data/x.txt",
+        "sd-make-inventory inventory.jsonl --info-out info.json",
+        "sd-make-inventory inventory.jsonl --paths a.txt",
     ]
     assert run_calls[0][1]["inp"] == []
     assert run_calls[1][1]["inp"] == ["info.json"]
@@ -94,16 +94,16 @@ def test_make_inventory_step_info(run_calls: list[tuple[str, dict]]):
     make_inventory(
         "inventory.jsonl",
         paths="a.txt",
-        include="data/*.txt",
-        include_info_inp=["one.json", "two.json"],
-        include_info_out=["three.json", "one.json"],
+        patterns="data/*.txt",
+        info_inp=["one.json", "two.json"],
+        info_out=["three.json", "one.json"],
         exclude="**/*.py",
     )
     assert run_calls == [
         (
-            "sd-make-inventory inventory.jsonl --path a.txt --include 'data/*.txt' "
-            "--include-info-inp one.json two.json "
-            "--include-info-out three.json one.json --exclude '**/*.py'",
+            "sd-make-inventory inventory.jsonl --paths a.txt --pattern 'data/*.txt' "
+            "--info-inp one.json two.json "
+            "--info-out three.json one.json --exclude '**/*.py'",
             {
                 "inp": ["a.txt", "one.json", "two.json", "three.json", "one.json"],
                 "out": ["inventory.jsonl"],
@@ -118,14 +118,14 @@ def test_make_inventory_step_info(run_calls: list[tuple[str, dict]]):
 def test_make_inventory_options(run_calls: list[tuple[str, dict]]):
     make_inventory("inventory.jsonl", paths="a.txt", hash_algo="sha256", mode=True)
     assert [command for command, _ in run_calls] == [
-        "sd-make-inventory inventory.jsonl --path a.txt --hash-algo sha256 --mode",
+        "sd-make-inventory inventory.jsonl --paths a.txt --hash-algo sha256 --mode",
     ]
 
 
 def test_make_inventory_no_hash(run_calls: list[tuple[str, dict]]):
     make_inventory("inventory.jsonl", paths="a.txt", hash_algo=None)
     assert [command for command, _ in run_calls] == [
-        "sd-make-inventory inventory.jsonl --path a.txt --hash-algo none",
+        "sd-make-inventory inventory.jsonl --paths a.txt --hash-algo none",
     ]
 
 
@@ -139,8 +139,14 @@ def test_make_inventory_unknown_hash(run_calls: list[tuple[str, dict]], hash_alg
 def test_make_inventory_no_paths(run_calls: list[tuple[str, dict]]):
     with pytest.raises(TypeError):
         make_inventory()
-    with pytest.raises(ValueError, match="At least one path, include entry or step info file"):
+    with pytest.raises(ValueError, match="At least one path, pattern or step info file"):
         make_inventory("inventory.jsonl", exclude="*.txt")
+    assert run_calls == []
+
+
+def test_make_inventory_literal_pattern(run_calls: list[tuple[str, dict]]):
+    with pytest.raises(ValueError, match=r"data/a\.txt has no wildcards.*`paths`"):
+        make_inventory("inventory.jsonl", patterns=["data/*.csv", "data/a.txt"])
     assert run_calls == []
 
 

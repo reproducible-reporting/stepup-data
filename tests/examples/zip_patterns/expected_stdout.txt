@@ -2,8 +2,8 @@
    PHASE │ build
    START │ ./plan.py
  SUCCESS │ ./plan.py
-   START │ sd-make-inventory inventory.jsonl --include 'data/**' --exclude 'data/**/*.inp'
- SUCCESS │ sd-make-inventory inventory.jsonl --include 'data/**' --exclude 'data/**/*.inp'
+   START │ sd-make-inventory inventory.jsonl --pattern 'data/**' --exclude 'data/**/*.inp'
+ SUCCESS │ sd-make-inventory inventory.jsonl --pattern 'data/**' --exclude 'data/**/*.inp'
    START │ sd-zip-inventory inventory.jsonl upload.zip
  SUCCESS │ sd-zip-inventory inventory.jsonl upload.zip
 DIRECTOR │ Ran 3 job(s).
@@ -12,8 +12,8 @@ DIRECTOR │ Trying to remove 0 deletable file(s) and empty director(y|ies)
 DIRECTOR │ Wrote graph to current_graph1.txt, current_graph1_provenance.dot and current_graph1_dependency.dot
  UPDATED │ data/sub/extra.out
    PHASE │ build
-   START │ sd-make-inventory inventory.jsonl --include 'data/**' --exclude 'data/**/*.inp'
- SUCCESS │ sd-make-inventory inventory.jsonl --include 'data/**' --exclude 'data/**/*.inp'
+   START │ sd-make-inventory inventory.jsonl --pattern 'data/**' --exclude 'data/**/*.inp'
+ SUCCESS │ sd-make-inventory inventory.jsonl --pattern 'data/**' --exclude 'data/**/*.inp'
    START │ sd-zip-inventory inventory.jsonl upload.zip
  SUCCESS │ sd-zip-inventory inventory.jsonl upload.zip
 DIRECTOR │ Ran 2 job(s).

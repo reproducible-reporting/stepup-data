@@ -14,7 +14,7 @@ step:./plan.py
              creator   root:
               source   file:plan.py
              product   st:data/
-             product   step:sd-make-inventory inventory.jsonl --include 'data/**' --exclude 'data/**/*.inp'
+             product   step:sd-make-inventory inventory.jsonl --pattern 'data/**' --exclude 'data/**/*.inp'
              product   step:sd-zip-inventory inventory.jsonl upload.zip
 
 st:data/
@@ -23,7 +23,7 @@ st:data/
              product   file:data/sub/deeper/nested.out
              product   file:data/sub/works.out
 
-step:sd-make-inventory inventory.jsonl --include 'data/**' --exclude 'data/**/*.inp'
+step:sd-make-inventory inventory.jsonl --pattern 'data/**' --exclude 'data/**/*.inp'
                state = SUCCEEDED
                 need = DEFAULT
                nglob = data/**
@@ -36,8 +36,8 @@ step:sd-make-inventory inventory.jsonl --include 'data/**' --exclude 'data/**/*.
 
 file:inventory.jsonl
                state = BUILT
-             creator   step:sd-make-inventory inventory.jsonl --include 'data/**' --exclude 'data/**/*.inp'
-              source   step:sd-make-inventory inventory.jsonl --include 'data/**' --exclude 'data/**/*.inp'
+             creator   step:sd-make-inventory inventory.jsonl --pattern 'data/**' --exclude 'data/**/*.inp'
+              source   step:sd-make-inventory inventory.jsonl --pattern 'data/**' --exclude 'data/**/*.inp'
                 sink   step:sd-zip-inventory inventory.jsonl upload.zip
 
 step:sd-zip-inventory inventory.jsonl upload.zip
@@ -59,17 +59,17 @@ file:upload.zip
 file:data/fine.out
                state = CONFIRMED
              creator   st:data/
-                sink   step:sd-make-inventory inventory.jsonl --include 'data/**' --exclude 'data/**/*.inp'
+                sink   step:sd-make-inventory inventory.jsonl --pattern 'data/**' --exclude 'data/**/*.inp'
                 sink   step:sd-zip-inventory inventory.jsonl upload.zip
 
 file:data/sub/deeper/nested.out
                state = CONFIRMED
              creator   st:data/
-                sink   step:sd-make-inventory inventory.jsonl --include 'data/**' --exclude 'data/**/*.inp'
+                sink   step:sd-make-inventory inventory.jsonl --pattern 'data/**' --exclude 'data/**/*.inp'
                 sink   step:sd-zip-inventory inventory.jsonl upload.zip
 
 file:data/sub/works.out
                state = CONFIRMED
              creator   st:data/
-                sink   step:sd-make-inventory inventory.jsonl --include 'data/**' --exclude 'data/**/*.inp'
+                sink   step:sd-make-inventory inventory.jsonl --pattern 'data/**' --exclude 'data/**/*.inp'
                 sink   step:sd-zip-inventory inventory.jsonl upload.zip
