@@ -88,8 +88,12 @@ def test_main_dest(path_tmp, dest: str | None, path_zip: str):
 @pytest.mark.parametrize(
     ("dest", "message"),
     [
-        ("archive", "archive is a directory. Use archive/ to write archive/inventory.zip"),
-        (".", ". is a directory. Use ./ to write inventory.zip"),
+        (
+            "archive",
+            "The destination 'archive' is a directory. "
+            "Use 'archive/' to write 'archive/inventory.zip'.",
+        ),
+        (".", "The destination '.' is a directory. Use './' to write 'inventory.zip'."),
         ("missing/", "The directory of the ZIP file does not exist: missing"),
         ("upload.tar", "'upload.tar' has the wrong extension. It must be '.zip'."),
     ],

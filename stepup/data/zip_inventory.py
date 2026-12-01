@@ -83,18 +83,13 @@ def _resolve_dest(path_inventory: str, dest: str | None) -> Path:
     ------
     PathError
         When the inventory does not have the suffix `.jsonl`,
-        or when `dest` is a file without the suffix `.zip`.
+        when `dest` is a file without the suffix `.zip`,
+        or when `dest` is an existing directory without a trailing slash.
     ValueError
-        When `dest` is an existing directory without a trailing slash,
-        or when the directory of the ZIP file does not exist.
+        When the directory of the ZIP file does not exist.
     """
     check_suffix(path_inventory, ".jsonl", "inventory")
-    # The trailing slash is required, as in the API,
-    # so that the meaning of `dest` does not depend on what exists on disk.
-    if dest is not None and not dest.endswith("/") and Path(dest).is_dir():
-        suggestion = make_path_out(path_inventory, f"{dest}/", ".zip")
-        raise ValueError(f"{dest} is a directory. Use {dest}/ to write {suggestion}")
-    path_zip = make_path_out(path_inventory, dest, ".zip")
+    path_zip = make_path_out(path_inventory, dest, ".zip", reject_existing_dir=True)
     # Checked before zipping, which may take long, instead of when the ZIP file is moved.
     path_dir = path_zip.parent
     if not (path_dir == "" or path_dir.is_dir()):
