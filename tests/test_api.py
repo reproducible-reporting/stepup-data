@@ -9,7 +9,8 @@ from typing import Any
 import pytest
 
 from stepup.core.exceptions import PathError, StepUpError
-from stepup.core.pytest import RunCall, record_run
+from stepup.core.path import Path
+from stepup.core.pytest import RunCall, parse_command, record_run
 from stepup.data.api import check_inventory, make_inventory, sync_zenodo, zip_inventory
 
 
@@ -41,6 +42,15 @@ def test_make_inventory(run_calls: list[RunCall]):
             },
         ),
     ]
+    args = parse_command(run_calls[0])
+    assert args.dest == "inventory.jsonl"
+    assert args.paths == ["b.txt", "a.txt"]
+    assert args.patterns == []
+    assert args.info_inp == []
+    assert args.info_out == []
+    assert args.exclude == []
+    assert args.hash_algo == "md5"
+    assert not args.mode
 
 
 def test_make_inventory_patterns_exclude(run_calls: list[RunCall]):
@@ -65,6 +75,10 @@ def test_make_inventory_patterns_exclude(run_calls: list[RunCall]):
             },
         ),
     ]
+    args = parse_command(run_calls[0])
+    assert args.paths == ["a.txt", "out/b.txt"]
+    assert args.patterns == ["data/**", "doc/*.md"]
+    assert args.exclude == ["**/*.log", "data/c.txt"]
 
 
 def test_make_inventory_strings(run_calls: list[RunCall]):
@@ -80,6 +94,11 @@ def test_make_inventory_strings(run_calls: list[RunCall]):
     assert run_calls[0].kwargs["inp"] == []
     assert run_calls[1].kwargs["inp"] == ["info.json"]
     assert run_calls[2].kwargs["inp"] == ["a.txt"]
+    args = [parse_command(call) for call in run_calls]
+    assert args[0].patterns == ["data/*.txt"]
+    assert args[0].exclude == ["data/x.txt"]
+    assert args[1].info_out == ["info.json"]
+    assert args[2].paths == ["a.txt"]
 
 
 def test_make_inventory_step_info(run_calls: list[RunCall]):
@@ -106,6 +125,10 @@ def test_make_inventory_step_info(run_calls: list[RunCall]):
             },
         ),
     ]
+    args = parse_command(run_calls[0])
+    assert [*args.paths, *args.info_inp, *args.info_out] == run_calls[0].kwargs["inp"]
+    assert args.patterns == ["data/*.txt"]
+    assert args.exclude == ["**/*.py"]
 
 
 def test_make_inventory_options(run_calls: list[RunCall]):
@@ -113,6 +136,9 @@ def test_make_inventory_options(run_calls: list[RunCall]):
     assert [call.command for call in run_calls] == [
         "sd-make-inventory inventory.jsonl --paths a.txt --hash-algo=sha256 --mode",
     ]
+    args = parse_command(run_calls[0])
+    assert args.hash_algo == "sha256"
+    assert args.mode
 
 
 def test_make_inventory_no_hash(run_calls: list[RunCall]):
@@ -120,6 +146,7 @@ def test_make_inventory_no_hash(run_calls: list[RunCall]):
     assert [call.command for call in run_calls] == [
         "sd-make-inventory inventory.jsonl --paths a.txt --hash-algo=none",
     ]
+    assert parse_command(run_calls[0]).hash_algo == "none"
 
 
 @pytest.mark.parametrize("hash_algo", ["MD5", "shake_128", "None", None])
@@ -186,13 +213,26 @@ def test_make_inventory_env_vars(run_calls: list[RunCall], amend_calls, monkeypa
         ),
     ]
     assert amend_calls == [{"env": {"INV", "DIR", "PAT"}}]
+    args = parse_command(run_calls[0])
+    assert args.dest == "data/inv.jsonl"
+    assert args.paths == ["data/a.txt"]
+    assert args.patterns == ["data/*.csv"]
+    assert args.info_out == ["data/info.json"]
+    assert args.exclude == ["data/b.csv"]
 
 
 @pytest.mark.parametrize(
     ("dest", "path_zip"),
     [(None, "sub/inventory.zip"), ("dist/", "dist/inventory.zip"), ("upload.zip", "upload.zip")],
 )
-def test_zip_inventory_dest(run_calls: list[RunCall], dest: str | None, path_zip: str):
+def test_zip_inventory_dest(
+    run_calls: list[RunCall],
+    monkeypatch: pytest.MonkeyPatch,
+    path_tmp: Path,
+    dest: str | None,
+    path_zip: str,
+):
+    monkeypatch.chdir(path_tmp)
     zip_inventory("sub/inventory.jsonl", dest)
     assert run_calls == [
         RunCall(
@@ -206,6 +246,12 @@ def test_zip_inventory_dest(run_calls: list[RunCall], dest: str | None, path_zip
             },
         ),
     ]
+    # `sd-zip-inventory` checks that the directory of the ZIP file exists.
+    Path("sub").mkdir()
+    Path("dist").mkdir()
+    args = parse_command(run_calls[0])
+    assert args.inventory == "sub/inventory.jsonl"
+    assert args.path_out == path_zip
 
 
 def test_zip_inventory_suffix(run_calls: list[RunCall]):
@@ -228,6 +274,7 @@ def test_zip_inventory_env_vars(
     run_calls: list[RunCall],
     amend_calls,
     monkeypatch,
+    path_tmp: Path,
     path_inventory: str,
     dest: str | None,
     path_zip: str,
@@ -236,6 +283,7 @@ def test_zip_inventory_env_vars(
     """The variables are substituted before the extension is checked and the ZIP file is derived."""
     monkeypatch.setenv("INV", "data/inv.jsonl")
     monkeypatch.setenv("OUT", "dist/")
+    monkeypatch.chdir(path_tmp)
     zip_inventory(path_inventory, dest)
     assert run_calls == [
         RunCall(
@@ -250,6 +298,11 @@ def test_zip_inventory_env_vars(
         ),
     ]
     assert amend_calls == [{"env": env}]
+    Path("data").mkdir()
+    Path("dist").mkdir()
+    args = parse_command(run_calls[0])
+    assert args.inventory == "data/inv.jsonl"
+    assert args.path_out == path_zip
 
 
 def test_check_inventory(run_calls: list[RunCall]):
@@ -261,6 +314,7 @@ def test_check_inventory(run_calls: list[RunCall]):
         ),
     ]
     assert result is run_calls[0]
+    assert parse_command(run_calls[0]).inventory == "sub/inventory.jsonl"
 
 
 def test_check_inventory_suffix(run_calls: list[RunCall]):
@@ -280,6 +334,7 @@ def test_check_inventory_env_vars(run_calls: list[RunCall], amend_calls, monkeyp
         ),
     ]
     assert amend_calls == [{"env": {"INV"}}]
+    assert parse_command(run_calls[0]).inventory == "data/inv.jsonl"
 
 
 def test_sync_zenodo(run_calls: list[RunCall]):
@@ -304,6 +359,11 @@ def test_sync_zenodo(run_calls: list[RunCall]):
         ),
     ]
     assert result is run_calls[0]
+    args = parse_command(run_calls[0])
+    assert [args.config, args.description, args.inventory] == run_calls[0].kwargs["inp"]
+    assert not args.check_md5
+    assert not args.verbose
+    assert not args.dry_run
 
 
 def test_sync_zenodo_minimal(run_calls: list[RunCall]):
@@ -332,6 +392,9 @@ def test_sync_zenodo_check_md5(run_calls: list[RunCall]):
     assert [call.command for call in run_calls] == [
         "sd-sync-zenodo sync_zenodo.yaml zenodo_description.md zenodo_inventory.jsonl --verbose",
     ]
+    args = parse_command(run_calls[0])
+    assert args.check_md5
+    assert args.verbose
 
 
 def test_sync_zenodo_inventory_required(run_calls: list[RunCall]):
@@ -370,6 +433,8 @@ def test_sync_zenodo_suffix_case(run_calls: list[RunCall]):
     assert [call.command for call in run_calls] == [
         "sd-sync-zenodo SYNC_ZENODO.YML README.MD zenodo_inventory.jsonl --no-check-md5",
     ]
+    args = parse_command(run_calls[0])
+    assert [args.config, args.description] == ["SYNC_ZENODO.YML", "README.MD"]
 
 
 def test_sync_zenodo_env_vars(run_calls: list[RunCall], amend_calls, monkeypatch):
@@ -395,6 +460,8 @@ def test_sync_zenodo_env_vars(run_calls: list[RunCall], amend_calls, monkeypatch
         ),
     ]
     assert amend_calls == [{"env": {"CONFIG", "DESCRIPTION", "INV"}}]
+    args = parse_command(run_calls[0])
+    assert [args.config, args.description, args.inventory] == run_calls[0].kwargs["inp"]
 
 
 def test_import_without_zenodo_dependencies():
