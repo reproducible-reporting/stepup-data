@@ -203,8 +203,9 @@ def zip_inventory(
         dest = subs_env(dest)
     check_suffix(path_inventory, ".jsonl", "path_inventory")
     path_zip = make_path_out(path_inventory, dest, ".zip")
+    parts = ["sd-zip-inventory", shq(path_inventory), shq(path_zip)]
     return run(
-        f"sd-zip-inventory {shq(path_inventory)} {shq(path_zip)}",
+        " ".join(parts),
         inp=path_inventory,
         out=path_zip,
         optional=optional,
