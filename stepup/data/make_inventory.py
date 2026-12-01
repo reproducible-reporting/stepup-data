@@ -80,7 +80,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         dest="patterns",
         default=[],
         metavar="PATTERN",
-        help="A pattern of files to include, which must contain wildcards. "
+        help="A pattern of files to include, which must contain wildcards and match static files. "
         "The matches come after the files of --paths, sorted. "
         "A pattern that matches no files is an error. "
         "This option takes one value and can be repeated.",

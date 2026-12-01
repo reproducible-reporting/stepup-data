@@ -1544,7 +1544,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "config",
         type=Path,
-        help="Configuration file. "
+        help="The configuration file for the Zenodo upload. "
         f"The format is selected by its extension: {', '.join(CONFIG_FORMATS)}.",
     )
     parser.add_argument(
@@ -1575,7 +1575,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "--verbose",
         default=False,
         action="store_true",
-        help="Show details of communication with Zenodo endpoint.",
+        help="Print the Zenodo API requests and responses on standard output.",
     )
     parser.add_argument(
         "--dry-run",

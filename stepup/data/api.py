@@ -37,7 +37,7 @@ def make_inventory(
     resources: dict[str, int] | str | None = None,
     duration: float | None = None,
 ) -> StepInfo:
-    """Create an inventory file, in JSON Lines format with the extension `.jsonl`.
+    """Create an inventory file in JSON Lines format.
 
     The format and the selection of the files are explained in the documentation of StepUp Data,
     under "Inventory Files".
@@ -325,7 +325,7 @@ def sync_zenodo(
         An inventory built by `make_inventory()` is always up to date,
         so the check is then redundant.
     verbose
-        When `True`, Zenodo API requests and responses are printed to the standard output.
+        When `True`, the Zenodo API requests and responses are printed on standard output.
     resources
         Named resources required to run this step, e.g. `{"zenodo": 1}`.
         See `stepup.core.api.step()` for details.

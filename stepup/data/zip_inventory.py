@@ -63,7 +63,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "inventory",
         type=Path,
         help="The inventory file with all files to be zipped, with the extension .jsonl. "
-        "The files will be checked against the inventory before archiving. "
+        "The files are checked against the inventory before archiving. "
         "The inventory itself is not added to the ZIP file.",
     )
     parser.add_argument(
