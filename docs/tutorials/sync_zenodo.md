@@ -180,7 +180,7 @@ If you run into either limitation,
 consider uploading a ZIP archive made with [`zip_inventory()`][stepup.data.api.zip_inventory]
 instead of separate files.
 Upload the inventory of the ZIP archive as well,
-because `sd-check-inventory` needs it to check the unpacked files.
+because `check_inventory()` and `sd-check-inventory` need it to check the unpacked files.
 `sd-sync-zenodo` rejects both cases before Zenodo is contacted.
 
 ### Files to Commit

@@ -13,7 +13,7 @@ from stepup.core.stepinfo import StepInfo
 from .inventory import DEFAULT_HASH_ALGO, HASH_ALGOS
 from .zenodo_paths import check_sync_zenodo_paths
 
-__all__ = ("make_inventory", "sync_zenodo", "zip_inventory")
+__all__ = ("check_inventory", "make_inventory", "sync_zenodo", "zip_inventory")
 
 
 def make_inventory(
@@ -168,7 +168,7 @@ def zip_inventory(
         so the ZIP file is rebuilt when they change, even when the inventory does not.
         The inventory itself is not added to the ZIP file.
         Keep the inventory next to the ZIP file
-        to check the unpacked files with `sd-check-inventory`.
+        to check the unpacked files with `check_inventory()` or `sd-check-inventory`.
     dest
         Output destination: `None`, a directory with a trailing slash, or a file.
         When `None`, the ZIP file is written next to the inventory, with suffix `.zip`.
@@ -215,6 +215,60 @@ def zip_inventory(
         resources=resources,
         duration=duration,
     )
+
+
+def check_inventory(
+    path_inventory: StrPath,
+    *,
+    resources: dict[str, int] | str | None = None,
+    duration: float | None = None,
+) -> StepInfo:
+    """Check that the files listed in an inventory match their records.
+
+    The size of every regular file is compared,
+    and so are its digest and its permission bits when the inventory has them,
+    and the target of every symbolic link.
+    The step fails when a file differs from its record.
+
+    Parameters
+    ----------
+    path_inventory
+        An inventory file with suffix `.jsonl`,
+        created with `make_inventory()` or with the command-line script `sd-make-inventory`.
+        The paths of its records are relative to its parent directory.
+        The listed files are amended as inputs of the step,
+        so the check runs again when one of them changes, even when the inventory does not.
+        They may be outputs of other steps,
+        e.g. of a step that unpacks a ZIP file made by `zip_inventory()`.
+    resources
+        Named resources required to run this step, e.g. `{"gpu": 1}`.
+        See `stepup.core.api.step()` for details.
+    duration
+        An initial estimate of the step's wall time in seconds.
+        See `stepup.core.api.step()` for details.
+
+    Returns
+    -------
+    step_info
+        Holds relevant information of the step, useful for defining follow-up steps.
+
+    Raises
+    ------
+    PathError
+        When `path_inventory` does not have the suffix `.jsonl`.
+
+    Notes
+    -----
+    Environment variables in `path_inventory` are substituted immediately,
+    and the variables referenced are added to the calling step's `env_deps` list with `amend()`.
+    These substitutions are based on the state of `os.environ` in the calling script,
+    at the time this function is called, not when the step is executed.
+    """
+    with subs_env_vars() as subs_env:
+        su_path_inventory = subs_env(path_inventory)
+    check_suffix(su_path_inventory, ".jsonl", "path_inventory")
+    parts = ["sd-check-inventory", shq(su_path_inventory)]
+    return run(" ".join(parts), inp=su_path_inventory, resources=resources, duration=duration)
 
 
 def sync_zenodo(

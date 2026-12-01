@@ -1,0 +1,33 @@
+ STARTUP │ (Re)initialized boot script
+   PHASE │ build
+   START │ ./plan.py
+ SUCCESS │ ./plan.py
+   START │ sd-check-inventory inventory.jsonl
+ SUCCESS │ sd-check-inventory inventory.jsonl
+DIRECTOR │ Ran 2 job(s).
+DIRECTOR │ Trying to remove 0 deletable file(s) and empty director(y|ies)
+   PHASE │ watch
+DIRECTOR │ Wrote graph to current_graph.txt, current_graph_provenance.dot and current_graph_dependency.dot
+ UPDATED │ data.txt
+   PHASE │ build
+   START │ sd-check-inventory inventory.jsonl
+    FAIL │ sd-check-inventory inventory.jsonl
+──────────────────────────────── Failed command ────────────────────────────────
+sd-check-inventory inventory.jsonl  # exit=1
+──────────────────────────────── Standard error ────────────────────────────────
+(stripped)
+────────────────────────────────────────────────────────────────────────────────
+DIRECTOR │ Ran 1 job(s).
+ WARNING │ 1 step(s) failed.
+ WARNING │ Scheduler is draining. Not reporting pending steps.
+ WARNING │ Skipping file cleanup due to incomplete build
+ WARNING │ Check logs: .stepup/fail.log .stepup/warning.log
+   PHASE │ watch
+ UPDATED │ data.txt
+   PHASE │ build
+   START │ sd-check-inventory inventory.jsonl
+ SUCCESS │ sd-check-inventory inventory.jsonl
+DIRECTOR │ Ran 1 job(s).
+DIRECTOR │ Trying to remove 0 deletable file(s) and empty director(y|ies)
+   PHASE │ watch
+DIRECTOR │ See you!

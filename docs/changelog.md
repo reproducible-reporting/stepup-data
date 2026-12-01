@@ -19,6 +19,14 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
 
 ## [Unreleased][]
 
+### Added
+
+- [`check_inventory()`][stepup.data.api.check_inventory] defines a step
+  that checks the files listed in an inventory, as `sd-check-inventory` does.
+  The listed files are inputs of the step,
+  so it runs again when one of them changes, even when the inventory does not.
+  `sd-check-inventory` amends the listed files as inputs as well when it runs in a step.
+
 ### Changed
 
 - The inventory file is now the only positional argument of `sd-make-inventory`
@@ -111,8 +119,8 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
   so importing it in `plan.py` made the ZIP file while the plan was made,
   instead of defining a step.
   Use [`zip_inventory()`][stepup.data.api.zip_inventory] instead.
-  `check_inventory()` in `stepup.data.check_inventory` is no longer exported either,
-  so that a future API function with this name does not clash with it.
+  `check_inventory()` in `stepup.data.check_inventory` is no longer exported either.
+  Use [`check_inventory()`][stepup.data.api.check_inventory] instead.
 - `sd-make-inventory` exits with status 1 instead of 2,
   and without the usage message,
   when a pattern matches no files, when the inventory would list itself
@@ -123,6 +131,10 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
 
 ### Fixed
 
+- [`zip_inventory()`][stepup.data.api.zip_inventory] no longer fails
+  when the inventory lists a symbolic link to a directory.
+  Such a link is still zipped as a link, but it is not amended as an input of the step,
+  because StepUp does not accept directories as inputs.
 - [`make_inventory()`][stepup.data.api.make_inventory]
   and [`zip_inventory()`][stepup.data.api.zip_inventory]
   substitute environment variables in their path arguments before they check them.

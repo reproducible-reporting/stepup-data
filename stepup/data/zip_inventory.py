@@ -122,7 +122,8 @@ def zip_inventory(path_inventory: StrPath, path_zip: StrPath):
         They are checked against the digests in the inventory when it has them,
         and otherwise only against the sizes, permission bits and link targets.
         The listed files are amended as inputs of the current step,
-        so that the ZIP file is rebuilt when they change.
+        so that the ZIP file is rebuilt when they change,
+        except for symbolic links to directories.
         The paths in the ZIP file are those of the records,
         so they must not start with `../`.
         The inventory itself is not added to the ZIP file.
@@ -158,7 +159,10 @@ def zip_inventory(path_inventory: StrPath, path_zip: StrPath):
     # Without the listed files as inputs, StepUp would only rerun this step
     # when the inventory changes, which it does not when a file changes but keeps its size
     # and the inventory has no digests.
-    amend(inp=[(root / ref.path).normpath() for ref in refs])
+    # A link to a directory is left out, because StepUp does not accept directories as inputs,
+    # but its target is still checked below.
+    paths = [(root / ref.path).normpath() for ref in refs]
+    amend(inp=[path for path in paths if not path.is_dir()])
 
     with tempfile.TemporaryDirectory("sd-zip-inventory") as path_tmp:
         path_tmp = Path(path_tmp)

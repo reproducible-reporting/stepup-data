@@ -330,7 +330,7 @@ It differs from the conventional `zip` program in the following ways:
 
 For archival, keep the inventory as a separate file next to the ZIP file,
 e.g. by uploading both to Zenodo,
-so that the unpacked files can be checked with `sd-check-inventory`.
+so that the unpacked files can be checked with `sd-check-inventory` or `check_inventory()`.
 
 ### Unpacking the ZIP File
 
@@ -351,6 +351,8 @@ so that the unpacked files can be checked with `sd-check-inventory`, see below.
 
 ## Validate an Inventory File
 
+### Command-Line Tool `sd-check-inventory`
+
 If you just want to check the files listed in an inventory, run:
 
 ```bash
@@ -366,3 +368,23 @@ This can be useful in the following cases:
 - When you unpack a ZIP file created by `sd-zip-inventory` or `zip_inventory()`
   next to its inventory,
   you can check if the files are not affected by bit rot or other data integrity issues.
+
+### StepUp Data Function `check_inventory`
+
+The function [`check_inventory()`][stepup.data.api.check_inventory]
+defines a step that performs the same check in a workflow,
+and fails when a file differs from its record:
+
+```python
+from stepup.core.api import static
+from stepup.data.api import check_inventory
+
+static("data.txt", "inventory.jsonl")
+check_inventory("inventory.jsonl")
+```
+
+The listed files are inputs of the step, besides the inventory,
+so the check runs again whenever one of them changes,
+even when the inventory itself stays the same.
+They may also be outputs of other steps,
+e.g. of a step that unpacks a ZIP file next to its inventory.

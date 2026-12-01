@@ -558,7 +558,7 @@ def test_directory(path_tmp, capsys):
 
 
 @pytest.mark.requires_symlinks
-def test_symbolic_link_directory(path_tmp, capsys):
+def test_symbolic_link_directory(path_tmp, capsys, monkeypatch):
     path_sub = path_tmp / "sub"
     path_sub.mkdir()
     with contextlib.chdir(path_tmp):
@@ -569,6 +569,18 @@ def test_symbolic_link_directory(path_tmp, capsys):
         write_inventory("inventory.jsonl", ["link"], do_amend=False)
         assert read_records("inventory.jsonl") == [LinkRecord("link", "sub")]
         check_main(["inventory.jsonl"])
+        # The link is not amended as an input, because StepUp rejects directories as inputs.
+        calls = []
+        monkeypatch.setattr("stepup.data.check_inventory.amend", lambda inp=(): calls.append(inp))
+        write_text("a.txt", "aaa\n")
+        write_inventory("inventory.jsonl", ["a.txt", "link"], do_amend=False)
+        check_inventory("inventory.jsonl")
+        assert calls == [["a.txt"]]
+        # The target of the link is still checked.
+        Path("link").unlink()
+        Path("link").symlink_to("other", target_is_directory=True)
+        with pytest.raises(ValueError, match="Link target should be sub but got other: link"):
+            check_inventory("inventory.jsonl")
 
 
 def extract_zip(path_zip: str):

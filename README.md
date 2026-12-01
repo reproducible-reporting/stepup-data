@@ -28,7 +28,7 @@ of StepUp RepRep 4.2 under new names:
   in an inventory, a JSON Lines file.
 - `zip_inventory()` and `sd-zip-inventory` check the files against an inventory
   and pack them into a reproducible ZIP file.
-- `sd-check-inventory` checks files on disk against an inventory.
+- `check_inventory()` and `sd-check-inventory` check files on disk against an inventory.
 - `sync_zenodo()` and `sd-sync-zenodo` keep the files of an inventory in sync
   with a draft dataset on Zenodo.
   The token is taken from `STEPUP_DATA_ZENODO_TOKEN`.

@@ -8,6 +8,7 @@ import zipfile
 import pytest
 
 from stepup.core.exceptions import PathError
+from stepup.core.path import Path
 from stepup.data.make_inventory import write_inventory
 from stepup.data.zip_inventory import main, zip_inventory
 
@@ -39,6 +40,24 @@ def test_amend(path_tmp, monkeypatch):
     )
     zip_inventory(path_tmp / "inventory.jsonl", path_tmp / "inventory.zip")
     assert calls == [[path_tmp / "a.txt", path_tmp / "sub/b.txt"]]
+
+
+@pytest.mark.requires_symlinks
+def test_amend_link_directory(path_tmp, monkeypatch):
+    """A link to a directory is zipped as a link, but not amended as an input."""
+    calls = []
+    monkeypatch.setattr("stepup.data.zip_inventory.amend", lambda inp=(): calls.append(inp))
+    with contextlib.chdir(path_tmp):
+        Path("sub").mkdir()
+        Path("link").symlink_to("sub", target_is_directory=True)
+        with open("a.txt", "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("Aaa")
+        write_inventory("inventory.jsonl", ["a.txt", "link"], do_amend=False)
+        zip_inventory("inventory.jsonl", "inventory.zip")
+        assert calls == [["a.txt"]]
+        with zipfile.ZipFile("inventory.zip", "r") as fz:
+            assert fz.namelist() == ["a.txt", "link"]
+            assert fz.read("link") == b"sub"
 
 
 def test_simple(path_tmp):

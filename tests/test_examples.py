@@ -14,6 +14,7 @@ pytestmark = EXAMPLE_TIMEOUT_MARK
 @pytest.mark.parametrize(
     "name",
     [
+        "check_inventory",
         "inventory_built",
         "inventory_glob_built",
         "inventory_step_info",

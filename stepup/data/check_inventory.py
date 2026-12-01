@@ -6,6 +6,7 @@ import argparse
 import sys
 from collections.abc import Sequence
 
+from stepup.core.api import amend
 from stepup.core.exceptions import PathError
 from stepup.core.path import Path, StrPath, check_suffix
 
@@ -46,6 +47,9 @@ def check_inventory(path_inventory: StrPath):
     path_inventory
         The inventory file, with suffix `.jsonl`.
         The paths of its records are relative to its parent directory.
+        The listed files are amended as inputs of the current step,
+        so that the check runs again when they change,
+        except for symbolic links to directories.
 
     Raises
     ------
@@ -59,9 +63,16 @@ def check_inventory(path_inventory: StrPath):
     root = path_inventory.parent
     with open_inventory(path_inventory) as reader:
         header = reader.header
-        for ref in reader:
-            new = compute_record(root / ref.path, root, header.hash_algo, header.mode)
-            check_record(new, ref)
+        refs = list(reader)
+    # Without the listed files as inputs, StepUp would only rerun this step
+    # when the inventory changes, which it does not when a file is damaged afterwards.
+    # A link to a directory is left out, because StepUp does not accept directories as inputs,
+    # but its target is still checked below.
+    paths = [(root / ref.path).normpath() for ref in refs]
+    amend(inp=[path for path in paths if not path.is_dir()])
+    for ref in refs:
+        new = compute_record(root / ref.path, root, header.hash_algo, header.mode)
+        check_record(new, ref)
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ import pytest
 
 from stepup.core.exceptions import PathError, StepUpError
 from stepup.core.pytest import RunCall, record_run
-from stepup.data.api import make_inventory, sync_zenodo, zip_inventory
+from stepup.data.api import check_inventory, make_inventory, sync_zenodo, zip_inventory
 
 
 @pytest.fixture
@@ -250,6 +250,36 @@ def test_zip_inventory_env_vars(
         ),
     ]
     assert amend_calls == [{"env": env}]
+
+
+def test_check_inventory(run_calls: list[RunCall]):
+    result = check_inventory("sub/inventory.jsonl", resources={"disk": 1}, duration=5.0)
+    assert run_calls == [
+        RunCall(
+            "sd-check-inventory sub/inventory.jsonl",
+            {"inp": "sub/inventory.jsonl", "resources": {"disk": 1}, "duration": 5.0},
+        ),
+    ]
+    assert result is run_calls[0]
+
+
+def test_check_inventory_suffix(run_calls: list[RunCall]):
+    with pytest.raises(PathError, match=r"`path_inventory` must have the extension `\.jsonl`"):
+        check_inventory("inventory.json")
+    assert run_calls == []
+
+
+def test_check_inventory_env_vars(run_calls: list[RunCall], amend_calls, monkeypatch):
+    """The variables are substituted before the suffix is checked."""
+    monkeypatch.setenv("INV", "data/inv.jsonl")
+    check_inventory("${INV}")
+    assert run_calls == [
+        RunCall(
+            "sd-check-inventory data/inv.jsonl",
+            {"inp": "data/inv.jsonl", "resources": None, "duration": None},
+        ),
+    ]
+    assert amend_calls == [{"env": {"INV"}}]
 
 
 def test_sync_zenodo(run_calls: list[RunCall]):

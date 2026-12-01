@@ -40,7 +40,7 @@ Inventories are the common basis of all its features:
 - An [inventory](tutorials/inventory_files.md) lists the files of a dataset
   with their sizes and digests, so that copies of the files can be checked at any time.
   `make_inventory()` writes an inventory as a step of a StepUp workflow,
-  and `sd-check-inventory` checks files against it.
+  and `check_inventory()` or `sd-check-inventory` checks files against it.
 - Files that the workflow builds are added to an inventory by name,
   or through the step info files that other steps write.
   A step info file lists the inputs and outputs of a step
