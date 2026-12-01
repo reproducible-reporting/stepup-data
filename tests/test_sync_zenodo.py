@@ -619,10 +619,11 @@ def test_parse_args_suffix(capsys, argv, message):
 
 
 def test_parse_args_suffix_case():
-    """The suffixes of the configuration and the description are not case-sensitive."""
-    args = _parse_args(["SYNC_ZENODO.YML", "README.MD", "zenodo_inventory.jsonl"])
+    """The suffixes of the paths are not case-sensitive."""
+    args = _parse_args(["SYNC_ZENODO.YML", "README.MD", "ZENODO_INVENTORY.JSONL"])
     assert args.config == "SYNC_ZENODO.YML"
     assert args.description == "README.MD"
+    assert args.inventory == "ZENODO_INVENTORY.JSONL"
 
 
 CONFIG_YAML = """\

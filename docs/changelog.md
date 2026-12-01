@@ -85,6 +85,8 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
 - The argument `overwrite_expected` of `run_example()` in `stepup.data.pytest`
   defaults to `None`, which follows the environment variable `STEPUP_OVERWRITE_EXPECTED`,
   as in `run_example()` of StepUp Core.
+- The suffix `.jsonl` of an inventory and `.zip` of a ZIP file are recognized in any case,
+  e.g. `Inventory.JSONL`, like the suffixes of the files of `sync_zenodo()`.
 
 ### Fixed
 

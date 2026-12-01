@@ -8,7 +8,7 @@ without loading the libraries needed to contact Zenodo.
 """
 
 from stepup.core.exceptions import PathError
-from stepup.core.path import StrPath, coerce_path
+from stepup.core.path import StrPath, coerce_path, lower_suffix
 
 from .inventory import check_inventory_suffix
 
@@ -30,7 +30,7 @@ def check_sync_zenodo_paths(
 ):
     """Check the names of the files to synchronize with Zenodo, without reading them.
 
-    The suffixes of `path_config` and `path_description` are compared case-insensitively.
+    The suffixes are compared case-insensitively.
 
     Parameters
     ----------
@@ -58,12 +58,12 @@ def check_sync_zenodo_paths(
             "It is documented in the GitHub integration section of "
             "https://developers.zenodo.org/#github"
         )
-    if path_config.suffix.lower() not in CONFIG_FORMATS:
+    if lower_suffix(path_config) not in CONFIG_FORMATS:
         raise PathError(
             f"Cannot derive the format of the config file {path_config} from its suffix. "
             f"The supported suffixes are {', '.join(CONFIG_FORMATS)}."
         )
-    if coerce_path(path_description).suffix.lower() not in DESCRIPTION_SUFFIXES:
+    if lower_suffix(path_description) not in DESCRIPTION_SUFFIXES:
         raise PathError(
             "The description file must be a Markdown (.md) or HTML (.html) file. "
             f"Got {path_description}"

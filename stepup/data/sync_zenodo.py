@@ -63,7 +63,7 @@ from rich.json import JSON
 
 from stepup.core.api import amend, is_offline
 from stepup.core.exceptions import PathError
-from stepup.core.path import Path
+from stepup.core.path import Path, lower_suffix
 from stepup.core.utils import open_regular_file
 from stepup.data.inventory import LinkRecord, open_inventory
 from stepup.data.zenodo_paths import CONFIG_FORMATS, check_sync_zenodo_paths
@@ -1619,7 +1619,7 @@ def _load_config_data(path: str | Path) -> dict[str, Any]:
         The mapping parsed from the file, not structured into a `Config` yet.
     """
     path = Path(path)
-    loader = CONFIG_LOADERS[CONFIG_FORMATS[path.suffix.lower()]]
+    loader = CONFIG_LOADERS[CONFIG_FORMATS[lower_suffix(path)]]
     try:
         data = loader(path)
     except (OSError, ValueError, yaml.YAMLError) as exc:
@@ -1835,7 +1835,7 @@ def _load_description(path: str | Path) -> str:
         raise ZenodoError(f"Description file {path} does not exist.")
     with open(path, encoding="utf-8") as fh:
         description = fh.read()
-    if path.suffix.lower() == ".md":
+    if lower_suffix(path) == ".md":
         description = MarkdownIt().render(description)
     if len(description) < MIN_DESCRIPTION_LEN:
         raise ZenodoError(

@@ -19,7 +19,7 @@ from typing import Any, BinaryIO
 import attrs
 
 from stepup.core.exceptions import PathError
-from stepup.core.path import Path, StrPath, coerce_str
+from stepup.core.path import Path, StrPath, lower_suffix
 from stepup.core.platform.oscompat import file_modes_available
 from stepup.core.utils import open_regular_file
 
@@ -144,7 +144,7 @@ def check_inventory_suffix(path_inventory: StrPath):
     PathError
         When `path_inventory` does not have the suffix `.jsonl`.
     """
-    if not coerce_str(path_inventory).endswith(".jsonl"):
+    if lower_suffix(path_inventory) != ".jsonl":
         raise PathError(f"The inventory file must have a `.jsonl` extension. Got {path_inventory}")
 
 

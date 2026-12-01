@@ -54,6 +54,16 @@ def test_simple(path_tmp):
         assert fz.read("b.txt") == b"Bbb"
 
 
+def test_suffix_any_case(path_tmp):
+    """The suffixes of the inventory and the ZIP file are recognized in any case."""
+    with open(path_tmp / "a.txt", "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("Aaa")
+    write_inventory(path_tmp / "Inventory.JSONL", [path_tmp / "a.txt"])
+    zip_inventory(path_tmp / "Inventory.JSONL", path_tmp / "Upload.ZIP")
+    with zipfile.ZipFile(path_tmp / "Upload.ZIP", "r") as fz:
+        assert fz.namelist() == ["a.txt"]
+
+
 @pytest.mark.parametrize(
     ("dest", "path_zip"),
     [

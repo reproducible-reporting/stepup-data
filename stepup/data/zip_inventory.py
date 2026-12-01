@@ -12,7 +12,7 @@ from collections.abc import Sequence
 
 from stepup.core.api import amend
 from stepup.core.exceptions import PathError
-from stepup.core.path import Path, StrPath, make_path_out
+from stepup.core.path import Path, StrPath, lower_suffix, make_path_out
 
 from .inventory import (
     LinkRecord,
@@ -135,7 +135,7 @@ def zip_inventory(path_inventory: StrPath, path_zip: StrPath):
     path_inventory = Path(path_inventory)
     check_inventory_suffix(path_inventory)
     path_zip = Path(path_zip)
-    if not path_zip.endswith(".zip"):
+    if lower_suffix(path_zip) != ".zip":
         raise PathError(f"Destination must have a `.zip` extension. Got {path_zip}")
 
     root = path_inventory.parent
