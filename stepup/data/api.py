@@ -9,6 +9,7 @@ from stepup.core.exceptions import StepUpError
 from stepup.core.nglob import has_any_wildcards
 from stepup.core.path import StrPath, check_extension, coerce_paths, make_path_out
 from stepup.core.stepinfo import StepInfo
+from stepup.core.utils import as_list
 
 from .inventory import DEFAULT_HASH_ALGO, HASH_ALGOS
 from .zenodo_paths import check_sync_zenodo_paths
@@ -97,15 +98,13 @@ def make_inventory(
     These substitutions are based on the state of `os.environ` in the calling script,
     at the time this function is called, not when the step is executed.
     """
-    patterns = [patterns] if isinstance(patterns, str) else list(patterns)
-    exclude = [exclude] if isinstance(exclude, str) else list(exclude)
     with subs_env_vars() as subs_env:
         su_dest = subs_env(dest)
         su_paths = [subs_env(path) for path in coerce_paths(paths)]
-        su_patterns = [subs_env(pattern) for pattern in patterns]
+        su_patterns = [subs_env(pattern) for pattern in as_list(patterns)]
         su_paths_info_inp = [subs_env(path) for path in coerce_paths(paths_info_inp)]
         su_paths_info_out = [subs_env(path) for path in coerce_paths(paths_info_out)]
-        su_exclude = [subs_env(entry) for entry in exclude]
+        su_exclude = [subs_env(entry) for entry in as_list(exclude)]
     check_extension(su_dest, ".jsonl", "dest")
     if not (hash_algo == "none" or hash_algo in HASH_ALGOS):
         raise StepUpError(
@@ -140,7 +139,7 @@ def make_inventory(
     return run(
         " ".join(parts),
         inp=paths_inp,
-        out=[su_dest],
+        out=su_dest,
         optional=optional,
         resources=resources,
         duration=duration,

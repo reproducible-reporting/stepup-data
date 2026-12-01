@@ -35,7 +35,7 @@ def test_make_inventory(run_calls: list[RunCall]):
             "sd-make-inventory inventory.jsonl --paths b.txt a.txt",
             {
                 "inp": ["b.txt", "a.txt"],
-                "out": ["inventory.jsonl"],
+                "out": "inventory.jsonl",
                 "optional": False,
                 "resources": None,
                 "duration": None,
@@ -68,7 +68,7 @@ def test_make_inventory_patterns_exclude(run_calls: list[RunCall]):
             "--exclude='**/*.log' --exclude=data/c.txt",
             {
                 "inp": ["a.txt", "out/b.txt"],
-                "out": ["inventory.jsonl"],
+                "out": "inventory.jsonl",
                 "optional": False,
                 "resources": None,
                 "duration": None,
@@ -118,7 +118,7 @@ def test_make_inventory_step_info(run_calls: list[RunCall]):
             "--info-out three.json one.json --exclude='**/*.py'",
             {
                 "inp": ["a.txt", "one.json", "two.json", "three.json", "one.json"],
-                "out": ["inventory.jsonl"],
+                "out": "inventory.jsonl",
                 "optional": False,
                 "resources": None,
                 "duration": None,
@@ -205,7 +205,7 @@ def test_make_inventory_env_vars(run_calls: list[RunCall], amend_calls, monkeypa
             "--info-out data/info.json --exclude=data/b.csv",
             {
                 "inp": ["data/a.txt", "data/info.json"],
-                "out": ["data/inv.jsonl"],
+                "out": "data/inv.jsonl",
                 "optional": False,
                 "resources": None,
                 "duration": None,
