@@ -196,7 +196,7 @@ def zip_inventory(
 
     Notes
     -----
-    Environment variables in `path_inventory` and `dest` are substituted immediately,
+    Environment variables in all path arguments are substituted immediately,
     and the variables referenced are added to the calling step's `env_deps` list with `amend()`.
     These substitutions are based on the state of `os.environ` in the calling script,
     at the time this function is called, not when the step is executed.
@@ -259,7 +259,7 @@ def check_inventory(
 
     Notes
     -----
-    Environment variables in `path_inventory` are substituted immediately,
+    Environment variables in all path arguments are substituted immediately,
     and the variables referenced are added to the calling step's `env_deps` list with `amend()`.
     These substitutions are based on the state of `os.environ` in the calling script,
     at the time this function is called, not when the step is executed.
@@ -334,7 +334,7 @@ def sync_zenodo(
 
     Notes
     -----
-    Environment variables in the three paths are substituted immediately,
+    Environment variables in all path arguments are substituted immediately,
     and the variables referenced are added to the calling step's `env_deps` list with `amend()`.
     These substitutions are based on the state of `os.environ` in the calling script,
     at the time this function is called, not when the step is executed.
