@@ -386,6 +386,26 @@ def test_step_info_missing(path_tmp, capsys, option: str):
         assert_reported(capsys, make_main, argv, message)
 
 
+def test_paths_missing(path_tmp, capsys):
+    """A missing file of --paths is reported with the name of the option."""
+    with contextlib.chdir(path_tmp):
+        write_text("a.txt", "a")
+        argv = ["inventory.jsonl", "--paths", "a.txt", "missing.txt"]
+        message = "`--paths` must be an existing file, got missing.txt."
+        assert_reported(capsys, make_main, argv, message)
+        assert not Path("inventory.jsonl").exists()
+
+
+@pytest.mark.requires_symlinks
+def test_paths_dangling_link(path_tmp, capsys):
+    """A dangling symbolic link in --paths is reported as a missing file."""
+    with contextlib.chdir(path_tmp):
+        Path("link.txt").symlink_to("missing.txt")
+        argv = ["inventory.jsonl", "--paths", "link.txt"]
+        message = "`--paths` must be an existing file, got link.txt."
+        assert_reported(capsys, make_main, argv, message)
+
+
 def test_step_info_order_exclude(path_tmp):
     """Paths from step infos are sorted with the matches of patterns, and excludes remove them."""
     with contextlib.chdir(path_tmp):
@@ -582,7 +602,8 @@ def test_symbolic_link(path_tmp, capsys):
 
 def test_directory(path_tmp, capsys):
     argv = [path_tmp / "inventory.jsonl", "--paths", path_tmp]
-    assert_reported(capsys, make_main, argv, "Directories are not allowed in the inventory")
+    message = f"`--paths` must be a file, got the directory {path_tmp}."
+    assert_reported(capsys, make_main, argv, message)
     assert not (path_tmp / "inventory.jsonl").exists()
     with pytest.raises(PathError, match="Directories are not allowed in the inventory"):
         write_inventory(path_tmp / "inventory.jsonl", [path_tmp])
@@ -596,8 +617,10 @@ def test_symbolic_link_directory(path_tmp, capsys, monkeypatch):
         Path("link").symlink_to("sub", target_is_directory=True)
         argv = ["inventory.jsonl", "--paths", "link"]
         assert_reported(
-            capsys, make_main, argv, "Directories are not allowed in the inventory: link"
+            capsys, make_main, argv, "`--paths` must be a file, got the directory link."
         )
+        with pytest.raises(PathError, match="Directories are not allowed in the inventory: link"):
+            write_inventory("inventory.jsonl", ["link"])
         # Without amending, a link to a directory is recorded as a link.
         write_inventory("inventory.jsonl", ["link"], do_amend=False)
         assert read_records("inventory.jsonl") == [LinkRecord("link", "sub")]

@@ -34,6 +34,8 @@ __all__ = ("main", "write_inventory")
 def main(argv: Sequence[str] | None = None) -> None:
     """Run the `sd-make-inventory` console script."""
     args = parse_args(argv)
+    for path in args.paths:
+        check_input_file(path, "--paths")
     for path_info in args.info_inp:
         check_input_file(path_info, "--info-inp")
     for path_info in args.info_out:
