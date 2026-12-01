@@ -1554,8 +1554,8 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "The first file is shown in the preview on Zenodo.",
     )
     parser.add_argument(
-        "--verbose",
         "-v",
+        "--verbose",
         default=False,
         action="store_true",
         help="Show details of communication with Zenodo endpoint.",

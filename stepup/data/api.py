@@ -100,44 +100,45 @@ def make_inventory(
     patterns = [patterns] if isinstance(patterns, str) else list(patterns)
     exclude = [exclude] if isinstance(exclude, str) else list(exclude)
     with subs_env_vars() as subs_env:
-        dest = subs_env(dest)
-        paths_inp = [subs_env(path) for path in coerce_paths(paths)]
-        patterns = [subs_env(pattern) for pattern in patterns]
-        paths_info_inp = [subs_env(path) for path in coerce_paths(paths_info_inp)]
-        paths_info_out = [subs_env(path) for path in coerce_paths(paths_info_out)]
-        exclude = [subs_env(entry) for entry in exclude]
-    check_suffix(dest, ".jsonl", "dest")
+        su_dest = subs_env(dest)
+        su_paths = [subs_env(path) for path in coerce_paths(paths)]
+        su_patterns = [subs_env(pattern) for pattern in patterns]
+        su_paths_info_inp = [subs_env(path) for path in coerce_paths(paths_info_inp)]
+        su_paths_info_out = [subs_env(path) for path in coerce_paths(paths_info_out)]
+        su_exclude = [subs_env(entry) for entry in exclude]
+    check_suffix(su_dest, ".jsonl", "dest")
     if not (hash_algo == "none" or hash_algo in HASH_ALGOS):
         raise StepUpError(
             f"Unknown hash algorithm {hash_algo!r}. "
             f"Use 'none' for no digests or one of: {', '.join(HASH_ALGOS)}."
         )
-    if not (paths_inp or patterns or paths_info_inp or paths_info_out):
+    if not (su_paths or su_patterns or su_paths_info_inp or su_paths_info_out):
         raise StepUpError("At least one path, pattern or step info file must be given.")
-    for pattern in patterns:
+    for pattern in su_patterns:
         if not has_any_wildcards(pattern):
             raise StepUpError(
                 f"The pattern {pattern} has no wildcards. List a literal path in `paths`."
             )
-    parts = ["sd-make-inventory", shq(dest)]
-    if len(paths_inp) > 0:
-        parts.append(f"--paths {shq(paths_inp)}")
-    parts.extend(f"--pattern={shq(pattern)}" for pattern in patterns)
-    if len(paths_info_inp) > 0:
-        parts.append(f"--info-inp {shq(paths_info_inp)}")
-    if len(paths_info_out) > 0:
-        parts.append(f"--info-out {shq(paths_info_out)}")
-    parts.extend(f"--exclude={shq(entry)}" for entry in exclude)
+    parts = ["sd-make-inventory", shq(su_dest)]
+    if len(su_paths) > 0:
+        parts.append(f"--paths {shq(su_paths)}")
+    parts.extend(f"--pattern={shq(pattern)}" for pattern in su_patterns)
+    if len(su_paths_info_inp) > 0:
+        parts.append(f"--info-inp {shq(su_paths_info_inp)}")
+    if len(su_paths_info_out) > 0:
+        parts.append(f"--info-out {shq(su_paths_info_out)}")
+    parts.extend(f"--exclude={shq(entry)}" for entry in su_exclude)
     if hash_algo != DEFAULT_HASH_ALGO:
         parts.append(f"--hash-algo={shq(hash_algo)}")
     if mode:
         parts.append("--mode")
+    # The step info files are declared,
+    # so that the step waits for them when another step builds them.
+    paths_inp = [*su_paths, *su_paths_info_inp, *su_paths_info_out]
     return run(
         " ".join(parts),
-        # The step info files are declared,
-        # so that the step waits for them when another step builds them.
-        inp=paths_inp + paths_info_inp + paths_info_out,
-        out=[dest],
+        inp=paths_inp,
+        out=[su_dest],
         optional=optional,
         resources=resources,
         duration=duration,
@@ -199,15 +200,15 @@ def zip_inventory(
     at the time this function is called, not when the step is executed.
     """
     with subs_env_vars() as subs_env:
-        path_inventory = subs_env(path_inventory)
-        dest = subs_env(dest)
-    check_suffix(path_inventory, ".jsonl", "path_inventory")
-    path_zip = make_path_out(path_inventory, dest, ".zip")
-    parts = ["sd-zip-inventory", shq(path_inventory), shq(path_zip)]
+        su_path_inventory = subs_env(path_inventory)
+        su_dest = subs_env(dest)
+    check_suffix(su_path_inventory, ".jsonl", "path_inventory")
+    path_out = make_path_out(su_path_inventory, su_dest, ".zip")
+    parts = ["sd-zip-inventory", shq(su_path_inventory), shq(path_out)]
     return run(
         " ".join(parts),
-        inp=path_inventory,
-        out=path_zip,
+        inp=su_path_inventory,
+        out=path_out,
         optional=optional,
         resources=resources,
         duration=duration,
@@ -284,23 +285,19 @@ def sync_zenodo(
     at the time this function is called, not when the step is executed.
     """
     with subs_env_vars() as subs_env:
-        path_config = subs_env(path_config)
-        path_description = subs_env(path_description)
-        path_inventory = subs_env(path_inventory)
-    check_sync_zenodo_paths(path_config, path_description, path_inventory)
-    parts = [
-        "sd-sync-zenodo",
-        shq(path_config),
-        shq(path_description),
-        shq(path_inventory),
-    ]
+        su_path_config = subs_env(path_config)
+        su_path_description = subs_env(path_description)
+        su_path_inventory = subs_env(path_inventory)
+    check_sync_zenodo_paths(su_path_config, su_path_description, su_path_inventory)
+    paths_inp = [su_path_config, su_path_description, su_path_inventory]
+    parts = ["sd-sync-zenodo", shq(paths_inp)]
     if not check_md5:
         parts.append("--no-check-md5")
     if verbose:
         parts.append("--verbose")
     return run(
         " ".join(parts),
-        inp=[path_config, path_description, path_inventory],
+        inp=paths_inp,
         recheck=True,
         resources=resources,
         duration=duration,
