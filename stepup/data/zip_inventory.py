@@ -42,7 +42,7 @@ so storing one fixed mode makes the ZIP file independent of the platform.
 def main(argv: Sequence[str] | None = None) -> None:
     """Run the `sd-zip-inventory` console script."""
     args = parse_args(argv)
-    zip_inventory(args.inventory, args.path_zip)
+    zip_inventory(args.inventory, args.path_out)
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
@@ -51,7 +51,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     Returns
     -------
     args
-        The arguments, with the ZIP file derived from `dest` in `path_zip`.
+        The arguments, with the ZIP file derived from `dest` in `path_out`.
     """
     parser = argparse.ArgumentParser(
         prog="sd-zip-inventory",
@@ -77,7 +77,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     )
     args = parser.parse_args(argv)
     try:
-        args.path_zip = _resolve_dest(args.inventory, args.dest)
+        args.path_out = _resolve_dest(args.inventory, args.dest)
     except (PathError, ValueError) as exc:
         parser.error(str(exc))
     return args
