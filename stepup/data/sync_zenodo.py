@@ -66,8 +66,9 @@ from stepup.core.exceptions import PathError, ReportedError
 from stepup.core.extapi import console_script
 from stepup.core.path import Path, lower_extension
 from stepup.core.utils import open_regular_file
-from stepup.data.inventory import InventoryError, LinkRecord, open_inventory
-from stepup.data.zenodo_paths import CONFIG_FORMATS, check_sync_zenodo_paths
+
+from .inventory import InventoryError, LinkRecord, open_inventory
+from .zenodo_paths import CONFIG_FORMATS, check_sync_zenodo_paths
 
 __all__ = ("main",)
 

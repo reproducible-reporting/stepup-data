@@ -10,7 +10,8 @@ from stepup.core.platform.oscompat import file_modes_available
 from stepup.core.pytest import OUTPUT_RULES as CORE_OUTPUT_RULES
 from stepup.core.pytest import OutputRule
 from stepup.core.pytest import run_example as run_example_core
-from stepup.data.inventory import FileRecord, open_inventory
+
+from .inventory import FileRecord, open_inventory
 
 __all__ = ("INVENTORY_OUTPUT", "OUTPUT_RULES", "run_example")
 
