@@ -138,11 +138,13 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     )
     args = parser.parse_args(argv)
     if not (args.paths or args.patterns or args.info_inp or args.info_out):
-        parser.error("At least one of --paths, --pattern, --info-inp or --info-out is needed.")
+        parser.error(
+            "At least one of `--paths`, `--pattern`, `--info-inp` or `--info-out` is needed."
+        )
     for pattern in args.patterns:
         if not has_any_wildcards(pattern):
             parser.error(
-                f"The pattern {pattern} has no wildcards. List a literal path with --paths."
+                f"The pattern {pattern!r} has no wildcards. List a literal path with `--paths`."
             )
     try:
         check_suffix(args.dest, ".jsonl", "dest")
@@ -200,7 +202,7 @@ def select_paths(
     for pattern in patterns:
         matches = [path for path in glob(pattern).files() if not path.endswith("/")]
         if len(matches) == 0:
-            raise StepUpError(f"The pattern {pattern} matches no files.")
+            raise StepUpError(f"The pattern {pattern!r} matches no files.")
         included.update(path.normpath() for path in matches)
     paths_info = sorted({path.normpath() for path in [*info_inp, *info_out]})
     if len(paths_info) > 0:
@@ -239,7 +241,7 @@ def read_step_info_paths(path_info: StrPath, field: str) -> list[Path]:
         The normalized paths, relative to the current directory unless absolute.
     """
     if field not in ("inp", "out"):
-        raise ValueError(f"Only the fields inp and out can be read, got {field}")
+        raise ValueError(f"`field` must be 'inp' or 'out', got {field!r}.")
     infos = load_step_info(path_info)
     if isinstance(infos, StepInfo):
         infos = [infos]

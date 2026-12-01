@@ -166,7 +166,7 @@ def test_check_suffix(path_tmp, capsys):
 def test_no_input(path_tmp, capsys):
     with pytest.raises(SystemExit):
         make_main([path_tmp / "inventory.jsonl", "--exclude", "*.txt"])
-    assert "At least one of --paths, --pattern" in capsys.readouterr().err
+    assert "At least one of `--paths`, `--pattern`" in capsys.readouterr().err
 
 
 def test_order(path_tmp):
@@ -224,7 +224,7 @@ def test_literal_pattern(path_tmp, capsys):
         write_text("a.txt", "aaa\n")
         with pytest.raises(SystemExit):
             make_main(["inventory.jsonl", "--pattern", "a.txt"])
-        assert "The pattern a.txt has no wildcards. List a literal path with --paths." in (
+        assert "The pattern 'a.txt' has no wildcards. List a literal path with `--paths`." in (
             capsys.readouterr().err
         )
         assert not Path("inventory.jsonl").exists()
@@ -272,7 +272,7 @@ def test_pattern_no_match(path_tmp, capsys):
     with contextlib.chdir(path_tmp):
         write_text("a.txt", "aaa\n")
         assert make_main(["inventory.jsonl", "--paths", "a.txt", "--pattern", "*.csv"]) == 1
-        assert "The pattern *.csv matches no files." in capsys.readouterr().err
+        assert "The pattern '*.csv' matches no files." in capsys.readouterr().err
         assert not Path("inventory.jsonl").exists()
 
 

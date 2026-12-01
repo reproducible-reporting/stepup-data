@@ -125,7 +125,7 @@ def test_make_inventory_no_hash(run_calls: list[RunCall]):
 @pytest.mark.parametrize("hash_algo", ["MD5", "shake_128", "None", None])
 def test_make_inventory_unknown_hash(run_calls: list[RunCall], hash_algo: str | None):
     with pytest.raises(
-        StepUpError, match=r"Unknown hash algorithm.*'none' for no digests or one of: .*md5.*sha256"
+        StepUpError, match=r"`hash_algo` must be 'none' for no digests or one of .*'md5'.*'sha256'"
     ):
         make_inventory("inventory.jsonl", paths="a.txt", hash_algo=hash_algo)
     assert run_calls == []
@@ -134,13 +134,13 @@ def test_make_inventory_unknown_hash(run_calls: list[RunCall], hash_algo: str | 
 def test_make_inventory_no_paths(run_calls: list[RunCall]):
     with pytest.raises(TypeError):
         make_inventory()
-    with pytest.raises(StepUpError, match="At least one path, pattern or step info file"):
+    with pytest.raises(StepUpError, match="At least one of `paths`, `patterns`"):
         make_inventory("inventory.jsonl", exclude="*.txt")
     assert run_calls == []
 
 
 def test_make_inventory_literal_pattern(run_calls: list[RunCall]):
-    with pytest.raises(StepUpError, match=r"data/a\.txt has no wildcards.*`paths`"):
+    with pytest.raises(StepUpError, match=r"'data/a\.txt' has no wildcards.*`paths`"):
         make_inventory("inventory.jsonl", patterns=["data/*.csv", "data/a.txt"])
     assert run_calls == []
 

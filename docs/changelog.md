@@ -99,6 +99,9 @@ and this project adheres to [Effort-based Versioning](https://jacobtomlinson.dev
   in the API and "`inventory` must have ..." in a command.
   This applies to inventories, ZIP files,
   and the configuration and description files of the Zenodo synchronization.
+- Other error messages of `make_inventory()` and `sd-make-inventory`
+  follow the same style, with names of arguments and options in backticks and quoted values,
+  e.g. "The pattern 'a.txt' has no wildcards. List a literal path with `--paths`."
 - The suffix `.jsonl` of an inventory and `.zip` of a ZIP file are recognized in any case,
   e.g. `Inventory.JSONL`, like the suffixes of the files of `sync_zenodo()`.
 - **Breaking:** The modules of the commands `sd-zip-inventory` and `sd-check-inventory`

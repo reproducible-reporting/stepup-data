@@ -109,15 +109,17 @@ def make_inventory(
     check_suffix(su_dest, ".jsonl", "dest")
     if not (hash_algo == "none" or hash_algo in HASH_ALGOS):
         raise StepUpError(
-            f"Unknown hash algorithm {hash_algo!r}. "
-            f"Use 'none' for no digests or one of: {', '.join(HASH_ALGOS)}."
+            "`hash_algo` must be 'none' for no digests "
+            f"or one of {', '.join(map(repr, HASH_ALGOS))}, got {hash_algo!r}."
         )
     if not (su_paths or su_patterns or su_paths_info_inp or su_paths_info_out):
-        raise StepUpError("At least one path, pattern or step info file must be given.")
+        raise StepUpError(
+            "At least one of `paths`, `patterns`, `paths_info_inp` or `paths_info_out` is needed."
+        )
     for pattern in su_patterns:
         if not has_any_wildcards(pattern):
             raise StepUpError(
-                f"The pattern {pattern} has no wildcards. List a literal path in `paths`."
+                f"The pattern {str(pattern)!r} has no wildcards. List a literal path in `paths`."
             )
     parts = ["sd-make-inventory", shq(su_dest)]
     if len(su_paths) > 0:
