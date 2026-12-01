@@ -111,7 +111,7 @@ Replace each rule as follows:
 | `include PATTERN` | `patterns="PATTERN"`, relative to the directory of `plan.py` |
 | `exclude PATTERN` | `exclude="PATTERN"` |
 | `include-git` | List the files in `plan.py`, or archive the sources with `git archive` |
-| `include-workflow` | List the outputs by name, or use `info_out`, see [Added](#added) |
+| `include-workflow` | List the outputs by name, or use `path_info_out`, see [Added](#added) |
 
 A rule without wildcards names a single file, which goes in `paths` instead of `patterns`.
 
@@ -141,7 +141,7 @@ See [Selecting Files](../tutorials/inventory_files.md#selecting-files) for the d
   and the option `--pattern` of `sd-make-inventory` select files with patterns.
 - The argument `exclude` of `make_inventory()`
   and the option `--exclude` of `sd-make-inventory` leave out files with patterns or literal paths.
-- The arguments `info_inp` and `info_out` of `make_inventory()`,
+- The arguments `path_info_inp` and `path_info_out` of `make_inventory()`,
   and the options `--info-inp` and `--info-out` of `sd-make-inventory`,
   add the inputs or outputs listed in step info files,
   see [Files Listed in Step Info Files](../tutorials/inventory_files.md#files-listed-in-step-info-files).

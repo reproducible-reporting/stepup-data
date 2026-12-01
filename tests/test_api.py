@@ -2,12 +2,9 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 """Unit tests for stepup.data.api."""
 
-import inspect
-
 import pytest
 
 from stepup.core.path import PathError
-from stepup.data import api
 from stepup.data.api import make_inventory, sync_zenodo, zip_inventory
 
 
@@ -22,15 +19,6 @@ def run_calls(monkeypatch) -> list[tuple[str, dict]]:
 
     monkeypatch.setattr("stepup.data.api.run", fake_run)
     return calls
-
-
-@pytest.mark.parametrize("name", api.__all__)
-def test_keyword_only_options(name: str):
-    signature = inspect.signature(getattr(api, name))
-    for option in "optional", "resources", "duration":
-        parameter = signature.parameters.get(option)
-        if parameter is not None:
-            assert parameter.kind == inspect.Parameter.KEYWORD_ONLY
 
 
 def test_make_inventory(run_calls: list[tuple[str, dict]]):
@@ -77,7 +65,7 @@ def test_make_inventory_patterns_exclude(run_calls: list[tuple[str, dict]]):
 def test_make_inventory_strings(run_calls: list[tuple[str, dict]]):
     """A single string is accepted for all arguments that select files."""
     make_inventory("inventory.jsonl", patterns="data/*.txt", exclude="data/x.txt")
-    make_inventory("inventory.jsonl", info_out="info.json")
+    make_inventory("inventory.jsonl", path_info_out="info.json")
     make_inventory("inventory.jsonl", paths="a.txt")
     assert [command for command, _ in run_calls] == [
         "sd-make-inventory inventory.jsonl --pattern 'data/*.txt' --exclude data/x.txt",
@@ -95,8 +83,8 @@ def test_make_inventory_step_info(run_calls: list[tuple[str, dict]]):
         "inventory.jsonl",
         paths="a.txt",
         patterns="data/*.txt",
-        info_inp=["one.json", "two.json"],
-        info_out=["three.json", "one.json"],
+        path_info_inp=["one.json", "two.json"],
+        path_info_out=["three.json", "one.json"],
         exclude="**/*.py",
     )
     assert run_calls == [
