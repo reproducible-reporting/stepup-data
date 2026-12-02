@@ -56,7 +56,7 @@ so there is no `stepup/__init__.py`.
 
 ```bash
 uv sync --extra dev
-pre-commit install
+prek install
 ```
 
 The `.envrc` activates the venv and sets useful env vars (`STEPUP_DEBUG=1`, etc.) for `direnv`.
