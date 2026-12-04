@@ -5,8 +5,12 @@ SPDX-License-Identifier: LGPL-3.0-or-later
 
 # StepUp Data
 
+[![release](https://github.com/reproducible-reporting/stepup-data/actions/workflows/release.yaml/badge.svg?branch=main)](https://github.com/reproducible-reporting/stepup-data/actions/workflows/release.yaml)
 [![pytest](https://github.com/reproducible-reporting/stepup-data/actions/workflows/pytest.yaml/badge.svg?branch=main)](https://github.com/reproducible-reporting/stepup-data/actions/workflows/pytest.yaml)
 [![docs](https://github.com/reproducible-reporting/stepup-data/actions/workflows/docs.yaml/badge.svg?branch=main)](https://github.com/reproducible-reporting/stepup-data/actions/workflows/docs.yaml)
+[![PyPI Version](https://img.shields.io/pypi/v/stepup-data)](https://pypi.org/project/stepup-data/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24844217.svg)](https://doi.org/10.5281/zenodo.24844217)
+![PyPI - Python Version](https://img.shields.io/pypi/pyversions/stepup-data)
 ![LGPL-3 License](https://img.shields.io/badge/License-LGPL_v3-blue.svg)
 
 <!-- snipwise.md BEGIN abstract -->
