@@ -18,11 +18,8 @@ it performs these tasks as build steps that rerun only when their inputs change.
 StepUp Data is part of [Reproducible Reporting](https://github.com/reproducible-reporting).
 <!-- snipwise.md END abstract -->
 
-> **Note:** StepUp Data is in early development, and its API may still change.
-> For production use, keep using [StepUp RepRep 4.2](https://reproducible-reporting.github.io/stepup-reprep/).
-
-This development release contains the inventory tools and the Zenodo synchronization
-of StepUp RepRep 4.2 under new names:
+StepUp Data takes over the inventory tools and the Zenodo synchronization
+of [StepUp RepRep 4.2](https://reproducible-reporting.github.io/stepup-reprep/) under new names:
 
 - `make_inventory()` and `sd-make-inventory` record files with their sizes and digests
   in an inventory, a JSON Lines file.
@@ -36,6 +33,8 @@ of StepUp RepRep 4.2 under new names:
 The functions are imported from `stepup.data.api` in the `plan.py` of a StepUp workflow.
 Inventories, Zenodo configuration files and record-id files
 written for StepUp RepRep 4.2 are accepted unchanged.
+The [migration guide](https://reproducible-reporting.github.io/stepup-data/reference/migration_from_reprep/)
+lists all changes to the API.
 
 - Documentation: <https://reproducible-reporting.github.io/stepup-data/>
 - Source code: <https://github.com/reproducible-reporting/stepup-data/>

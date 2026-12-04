@@ -21,11 +21,10 @@ it performs these tasks as build steps that rerun only when their inputs change.
 StepUp Data is part of [Reproducible Reporting](https://github.com/reproducible-reporting).
 <!-- snipwise.md END abstract -->
 
-!!! warning "StepUp Data is in early development, and its API may still change."
+!!! tip "Moving from StepUp RepRep 4.2"
 
-    For production use, keep using
+    StepUp Data takes over the inventory tools and the Zenodo synchronization of
     [StepUp RepRep 4.2](https://reproducible-reporting.github.io/stepup-reprep/).
-
     The section [From StepUp RepRep 4.2 to StepUp Data 4.3](reference/migration_from_reprep.md)
     lists all changes to the API.
 

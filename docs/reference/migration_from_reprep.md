@@ -20,7 +20,8 @@ are not part of StepUp Data.
 The files that StepUp RepRep 4.2 wrote are accepted unchanged:
 inventories, Zenodo configuration files and record-id files.
 A project only needs changes in `plan.py`, in scripts that call the commands,
-and in the environment that holds the Zenodo token.
+in the environment that holds the Zenodo token,
+and in Python code that imports the modules, see [Python Modules](#python-modules).
 
 ## Renamed
 
@@ -33,6 +34,7 @@ Install `stepup-data` and replace the following names:
 | `stepup.reprep.api.sync_zenodo()` | `stepup.data.api.sync_zenodo()` |
 | `stepup.reprep.inventory` | `stepup.data.inventory` |
 | `stepup.reprep.pytest` | `stepup.data.pytest` |
+| `stepup.reprep.make_inventory` | `stepup.data.make_inventory` |
 | `srr-make-inventory` | `sd-make-inventory` |
 | `srr-check-inventory` | `sd-check-inventory` |
 | `srr-zip-inventory` | `sd-zip-inventory` |
@@ -61,10 +63,11 @@ make_inventory("inventory.jsonl", paths=["a.txt", "b.txt"])
 ```
 
 A call written for StepUp RepRep 4.2 always raises an error.
+The inventory must have the extension `.jsonl`.
 The argument `hash_algorithm` of StepUp RepRep 4.2 is renamed to `hash_algo`.
 
 The command changes in the same way:
-the inventory output file is its only positional argument,
+the inventory output file is its only positional argument, which replaces the option `-o/--output`,
 and the files to include are passed with the option `--paths`.
 
 ```bash
@@ -88,13 +91,42 @@ zip_inventory("inventory.jsonl", "archive/")  # writes archive/inventory.zip
 zip_inventory("inventory.jsonl", "dataset.zip")  # same as in StepUp RepRep 4.2
 ```
 
+The optional second argument of `sd-zip-inventory` accepts the same forms,
+so it may also be a directory with a trailing slash.
 The inventory must have the extension `.jsonl` and the ZIP file must have the extension `.zip`.
 The files listed in the inventory are now inputs of the step,
 so the ZIP file is rebuilt when one of them changes, even when the inventory stays the same.
 
 ### `sync_zenodo()`
 
-Only the name of the module and of the token variable changed, see [Renamed](#renamed).
+Apart from the names of the module and of the token variable, see [Renamed](#renamed),
+the existing arguments are unchanged.
+The names of the files are now checked while the plan is made,
+so a wrong name raises a `PathError` in `plan.py` instead of failing the step:
+the configuration file must have the extension `.yaml`, `.yml`, `.json` or `.toml`,
+the description `.md` or `.html`, and the inventory `.jsonl`.
+A configuration file named `.zenodo.json` is rejected,
+because that name belongs to the metadata that Zenodo reads when it archives a GitHub release.
+
+### Python Modules
+
+Code that imports the modules of StepUp Data, e.g. in tests or in other extensions,
+needs the following changes besides the new module names:
+
+- `HASH_ALGORITHMS` in `stepup.data.inventory` is renamed to `HASH_ALGOS`.
+- The argument `hash_algorithm` of `compute_record()` in `stepup.data.inventory`
+  and of `write_inventory()` in `stepup.data.make_inventory` is renamed to `hash_algo`.
+  So is the attribute `InventoryHeader.hash_algorithm`.
+- `InventoryHeader.hash_algo` and `FileRecord.digest` are `None` for an inventory without digests.
+- The functions of `stepup.data.inventory` raise an `InventoryError`
+  when an inventory cannot be used or when a file differs from its record.
+  It is a subclass of `ValueError`, but not of `TypeError`,
+  which StepUp RepRep 4.2 raised when a regular file and a symbolic link were confused.
+- The modules `stepup.data.zip_inventory` and `stepup.data.check_inventory` only export `main()`.
+  Use `zip_inventory()` and `check_inventory()` of `stepup.data.api` instead,
+  which define steps that run the commands.
+- The argument `overwrite_expected` of `run_example()` in `stepup.data.pytest` defaults to `None`,
+  which follows the environment variable `STEPUP_OVERWRITE_EXPECTED`, as in StepUp Core.
 
 ## Dropped
 
@@ -149,6 +181,12 @@ See [Selecting Files](../tutorials/inventory_files.md#selecting-files) for the d
   write an inventory without digests, which is faster for large datasets.
   Such an inventory cannot be used by `sync_zenodo()`,
   and StepUp RepRep 4.2 cannot read it.
+- `check_inventory()` defines a step that checks the files listed in an inventory
+  with `sd-check-inventory`.
+- The argument `inp` of `zip_inventory()`, `check_inventory()` and `sync_zenodo()`
+  declares files listed in the inventory that other steps build,
+  so that the step waits for them instead of starting too early.
+- `sd-sync-zenodo --check-md5` spells out the default, as the counterpart of `--no-check-md5`.
 - `STEPUP_DATA_ZENODO_TOKEN` is registered with StepUp Core,
   so `stepup config` lists it without showing its value.
 

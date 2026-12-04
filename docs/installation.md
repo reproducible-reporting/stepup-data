@@ -61,13 +61,6 @@ explains what a workflow has to take care of on Windows,
 e.g. how to put a path into a command.
 The rest of this section is specific to StepUp Data.
 
-### Tested Functions
-
-The test suite runs on Windows for the following functions of `stepup.data.api`:
-
-- [`make_inventory()`][stepup.data.api.make_inventory]
-- [`zip_inventory()`][stepup.data.api.zip_inventory]
-
 ### Text Files
 
 All tools of StepUp Data read text files as UTF-8,
