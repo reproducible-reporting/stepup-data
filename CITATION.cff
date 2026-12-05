@@ -41,6 +41,7 @@ keywords:
   - workflow automation
   - Zenodo
   # snipwise.md END keywords
+doi: 10.5281/zenodo.24844217
 identifiers:
   - type: doi
     value: 10.5281/zenodo.24844217
