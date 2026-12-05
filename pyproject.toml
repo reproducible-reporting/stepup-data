@@ -33,7 +33,6 @@ keywords = [
     # snipwise.md END keywords
 ]
 classifiers = [
-    "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: Education",
     "Intended Audience :: Science/Research",
@@ -105,6 +104,8 @@ filterwarnings = [
     "error",
     "ignore:.*idutils.*:DeprecationWarning",
 ]
+# Stray checkouts in ignored directories, such as `tmp/`, are not collected.
+testpaths = ["tests"]
 timeout = 15
 
 [tool.ruff]

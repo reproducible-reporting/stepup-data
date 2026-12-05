@@ -1,0 +1,60 @@
+{
+  "upload_type": "software",
+  "title": "StepUp Data",
+  "description": "StepUp Data helps you manage data files of a research project. It records them in inventories, packs them into ZIP files and keeps them in sync with Zenodo. As an extension of StepUp Core, a universal dynamic build tool, it performs these tasks as build steps that rerun only when their inputs change. StepUp Data is part of Reproducible Reporting.",
+  "creators": [
+    {
+      "name": "Verstraelen, Toon",
+      "orcid": "0000-0001-9288-5608",
+      "affiliation": "Center for Molecular Modeling (CMM), Ghent University"
+    }
+  ],
+  "license": "lgpl-3.0-or-later",
+  "access_right": "open",
+  "communities": [
+    {
+      "identifier": "ugent"
+    }
+  ],
+  "language": "eng",
+  "keywords": [
+    "build automation",
+    "cross-platform",
+    "data archiving",
+    "extension",
+    "open science",
+    "Python",
+    "reproducibility",
+    "reproducible reporting",
+    "reproducible research",
+    "research data management",
+    "research software",
+    "StepUp",
+    "StepUp Core",
+    "workflow automation",
+    "Zenodo"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://reproducible-reporting.github.io/stepup-data",
+      "relation": "isDocumentedBy",
+      "resource_type": "publication-softwaredocumentation"
+    },
+    {
+      "identifier": "10.5281/zenodo.22018869",
+      "relation": "requires",
+      "resource_type": "software"
+    }
+  ],
+  "custom": {
+    "code:codeRepository": "https://github.com/reproducible-reporting/stepup-data",
+    "code:programmingLanguage": [
+      {
+        "id": "python"
+      }
+    ],
+    "code:developmentStatus": {
+      "id": "active"
+    }
+  }
+}
